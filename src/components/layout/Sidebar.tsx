@@ -98,6 +98,12 @@ const NAV = [
         icon: "invoice",
         roles: ["SUPER_ADMIN"],
       },
+      {
+        href: "/retiros",
+        label: "Retiros",
+        icon: "truck",
+        roles: ["SUPER_ADMIN"],
+      },
     ],
   },
 ];
