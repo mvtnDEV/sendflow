@@ -29,7 +29,7 @@ export function ShareButton({ orderNumber }: { orderNumber: string }) {
   return (
     <button type="button" className={s.btn} onClick={share}>
       {copied ? (
-        <>✓ Link copiado</>
+        <>Link copiado</>
       ) : (
         <>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"

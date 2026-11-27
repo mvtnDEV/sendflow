@@ -118,7 +118,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         )}
         <a href={`/api/labels/${order.id}`} target="_blank" className="print-btn"
           style={{ marginLeft:'auto', padding:'7px 14px', background:'#0B1628', color:'white', borderRadius:8, fontSize:12, fontWeight:500, textDecoration:'none', display:'inline-flex', alignItems:'center', gap:6 }}>
-          🖨 Imprimir etiqueta
+          Imprimir etiqueta
         </a>
       </div>
 
@@ -147,7 +147,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           {order.evidencePhoto1 && (
             <div style={{ background:'white', border:'1px solid #BBF7D0', borderRadius:12, padding:20, marginBottom:14 }}>
               <div style={{ fontSize:12, fontWeight:500, color:'#166534', textTransform:'uppercase', letterSpacing:'.05em', marginBottom:14, display:'flex', alignItems:'center', gap:6 }}>
-                📷 Evidencia de entrega
+                Evidencia de entrega
                 {order.evidenceTakenAt && (
                   <span style={{ fontSize:11, color:'#6B7280', fontWeight:400, marginLeft:'auto' }}>{fmt(order.evidenceTakenAt)}</span>
                 )}
@@ -170,7 +170,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               </div>
               {order.evidenceNote && (
                 <div style={{ background:'#F0FDF4', borderRadius:8, padding:'10px 12px', fontSize:13, color:'#166534' }}>
-                  💬 {order.evidenceNote}
+                  Nota: {order.evidenceNote}
                 </div>
               )}
             </div>
@@ -227,7 +227,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             <div style={{ fontSize:11, color:'#9CA3AF', marginBottom:14, fontFamily:'monospace', wordBreak:'break-all' }}>{order.qrCode}</div>
             <a href={`/api/labels/${order.id}`} target="_blank"
               style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:6, width:'100%', padding:'9px', background:'#2563EB', color:'white', borderRadius:8, textDecoration:'none', fontSize:13, fontWeight:500 }}>
-              🖨 Imprimir etiqueta
+              Imprimir etiqueta
             </a>
           </div>
 
@@ -245,30 +245,26 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
             {order.status === 'DELIVERED' && (
               <div style={{ background:'#F0FDF4', border:'1px solid #BBF7D0', borderRadius:12, padding:16, textAlign:'center' }}>
-                <div style={{ fontSize:20, marginBottom:4 }}>✅</div>
                 <div style={{ fontSize:14, fontWeight:500, color:'#166534' }}>Pedido entregado</div>
                 {order.deliveredAt && <div style={{ fontSize:12, color:'#16A34A', marginTop:4 }}>{fmt(order.deliveredAt)}</div>}
                 <div style={{ fontSize:12, color:'#16A34A', marginTop:4 }}>
-                  {order.evidencePhoto1 ? '📷 Con evidencia fotográfica' : '⚠ Sin evidencia'}
+                  {order.evidencePhoto1 ? 'Con evidencia fotográfica' : 'Sin evidencia'}
                 </div>
               </div>
             )}
             {order.status === 'INCIDENT' && (
               <div style={{ background:'#FFF1F2', border:'1px solid #FECDD3', borderRadius:12, padding:16, textAlign:'center' }}>
-                <div style={{ fontSize:20, marginBottom:4 }}>❌</div>
                 <div style={{ fontSize:14, fontWeight:500, color:'#9F1239' }}>No entregado</div>
                 <div style={{ fontSize:12, color:'#9F1239', marginTop:4 }}>Puedes reintentar la entrega desde las acciones</div>
               </div>
             )}
             {order.status === 'CANCELLED' && (
               <div style={{ background:'#F1F5F9', border:'1px solid #E2E8F0', borderRadius:12, padding:16, textAlign:'center' }}>
-                <div style={{ fontSize:20, marginBottom:4 }}>🚫</div>
                 <div style={{ fontSize:14, fontWeight:500, color:'#475569' }}>Pedido anulado</div>
               </div>
             )}
             {order.status === 'PENDING' && (
               <div style={{ background:'#FFFBEB', border:'1px solid #FDE68A', borderRadius:12, padding:16, textAlign:'center' }}>
-                <div style={{ fontSize:20, marginBottom:4 }}>🕐</div>
                 <div style={{ fontSize:14, fontWeight:500, color:'#92400E' }}>Pedido creado</div>
                 <div style={{ fontSize:12, color:'#92400E', marginTop:4 }}>Pendiente de recepción en bodega</div>
               </div>

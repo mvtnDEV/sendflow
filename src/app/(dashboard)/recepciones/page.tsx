@@ -174,7 +174,7 @@ export default async function RecepcionesPage({ searchParams }: Props) {
           </Link>
           <Link href="/pedidos/carga-masiva"
             style={{ padding:'7px 14px', background:'#0B1628', color:'white', borderRadius:8, fontSize:13, fontWeight:500, textDecoration:'none' }}>
-            ⬆ Excel
+            Cargar Excel
           </Link>
         </div>
       </div>

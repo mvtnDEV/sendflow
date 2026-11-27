@@ -162,7 +162,7 @@ export async function GET(req: NextRequest) {
     console.log("[Cron Alertas] Terminado.", JSON.stringify(resumen));
     return NextResponse.json({ ok: true, resumen });
   } catch (err: any) {
-    console.error("[Cron Alertas] ❌ Error:", err?.message);
+    console.error("[Cron Alertas] Error:", err?.message);
     return NextResponse.json(
       { ok: false, error: err?.message ?? "Error inesperado" },
       { status: 500 },

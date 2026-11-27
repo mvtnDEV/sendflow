@@ -175,7 +175,7 @@ export default function UsuariosClient({ users: initial, stores, currentUserId }
 
       {success && (
         <div style={{ background:'#F0FDF4', border:'1px solid #BBF7D0', borderRadius:8, padding:'10px 16px', fontSize:13, color:'#166534', fontWeight:500, marginBottom:14 }}>
-          ✓ {success}
+          {success}
         </div>
       )}
 
@@ -206,7 +206,6 @@ export default function UsuariosClient({ users: initial, stores, currentUserId }
       <div style={{ background:'white', border:'1px solid #E2E8F0', borderRadius:12, overflow:'hidden' }}>
         {filtered.length === 0 ? (
           <div style={{ padding:48, textAlign:'center', color:'#9CA3AF' }}>
-            <div style={{ fontSize:36, marginBottom:10 }}>👤</div>
             <div style={{ fontSize:15, fontWeight:500, color:'#374151', marginBottom:6 }}>
               {users.length === 0 ? 'Sin usuarios aún' : 'No hay resultados'}
             </div>
@@ -408,7 +407,6 @@ export default function UsuariosClient({ users: initial, stores, currentUserId }
       {modal === 'delete' && selected && (
         <Modal title="Eliminar usuario" onClose={() => setModal(null)}>
           <div style={{ textAlign:'center', padding:'10px 0 20px' }}>
-            <div style={{ fontSize:48, marginBottom:12 }}>🗑️</div>
             <div style={{ fontSize:15, fontWeight:500, marginBottom:8 }}>
               ¿Eliminar a {selected.name}?
             </div>
@@ -453,7 +451,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 function ErrorBox({ msg }: { msg: string }) {
   return (
     <div style={{ background:'#FFF1F2', border:'1px solid #FECDD3', borderRadius:8, padding:'10px 14px', fontSize:13, color:'#9F1239', marginBottom:16 }}>
-      ⚠ {msg}
+      {msg}
     </div>
   )
 }

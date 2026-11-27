@@ -103,7 +103,7 @@ export async function enviarPedidosANow(
           });
         }
         console.log(
-          "[Now] ✅",
+          "[Now] ",
           principal.orderNumber,
           "→",
           nowId,

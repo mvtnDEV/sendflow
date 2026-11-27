@@ -115,7 +115,6 @@ export default function TiendasClient({ stores: initial, isSuperAdmin, platformL
 
       {stores.length === 0 ? (
         <div style={{ background:'white', border:'2px dashed #E2E8F0', borderRadius:12, padding:48, textAlign:'center' }}>
-          <div style={{ fontSize:40, marginBottom:12 }}>🏪</div>
           <div style={{ fontSize:15, fontWeight:500, marginBottom:6 }}>Sin tiendas aún</div>
           <div style={{ fontSize:13, color:'#6B7280', marginBottom:18 }}>Crea tu primera tienda para empezar</div>
           {isSuperAdmin && (
@@ -133,11 +132,11 @@ export default function TiendasClient({ stores: initial, isSuperAdmin, platformL
                 <div style={{ flex:1 }}>
                   <div style={{ fontWeight:500, fontSize:15 }}>{store.name}</div>
                   <div style={{ fontSize:12, color:'#9CA3AF', marginTop:2 }}>{store._count.orders} pedidos totales</div>
-                  {store.email         && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>✉ {store.email}</div>}
-                  {store.phone         && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>📞 {store.phone}</div>}
+                  {store.email         && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>Correo: {store.email}</div>}
+                  {store.phone         && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>Tel. {store.phone}</div>}
                   {store.rut           && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>RUT: {store.rut}</div>}
-                  {store.encargado     && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>👤 {store.encargado}</div>}
-                  {store.addressRetiro && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>📍 {store.addressRetiro}</div>}
+                  {store.encargado     && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>Encargado: {store.encargado}</div>}
+                  {store.addressRetiro && <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>Retiro: {store.addressRetiro}</div>}
 
                   {/* Fecha tarifa — solo SUPER_ADMIN */}
                   {isSuperAdmin && store.fechaTarifa && <div style={{ fontSize:11, color:'#9CA3AF', marginTop:2 }}>Tarifa vigente: {store.fechaTarifa}</div>}
@@ -161,7 +160,7 @@ export default function TiendasClient({ stores: initial, isSuperAdmin, platformL
                   {isSuperAdmin && (
                     <button onClick={() => openEdit(store)}
                       style={{ fontSize:11, padding:'3px 10px', borderRadius:6, border:'1px solid #E2E8F0', background:'white', color:'#374151', cursor:'pointer' }}>
-                      ✏ Editar
+                      Editar
                     </button>
                   )}
                 </div>

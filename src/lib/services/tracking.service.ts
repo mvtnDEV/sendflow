@@ -114,7 +114,7 @@ export async function getPublicTracking(rawCode: string): Promise<PublicTracking
         orderBy: { createdAt: 'asc' },
         select:  { status: true, createdAt: true },  // la nota NUNCA se lee
       },
-      // ❌ Fuera a propósito: store, addressStreet, customerPhone,
+      // Fuera a propósito: store, addressStreet, customerPhone,
       //    customerEmail, receptorRut, externalId, integrationId,
       //    sourceId, storeId, rawPayload.
     },

@@ -122,7 +122,7 @@ async function cancelarPedido(integrationId: string, sourceId: string) {
     data: {
       orderId:   order.id,
       status:    order.status,
-      note:      '⚠ La tienda canceló este pedido en Shopify — revisar si sigue en ruta',
+      note:      'La tienda canceló este pedido en Shopify — revisar si sigue en ruta',
       createdBy: 'webhook',
     },
   })

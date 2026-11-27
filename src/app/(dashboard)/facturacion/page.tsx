@@ -256,12 +256,12 @@ export default function FacturacionPage() {
           />
           <button onClick={load} disabled={loading}
             style={{ padding:'7px 14px', background:'#2563EB', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:'pointer' }}>
-            {loading ? '⏳ Cargando...' : '🔍 Buscar'}
+            {loading ? 'Cargando...' : 'Buscar'}
           </button>
           {data.some(sf => sf.total > 0) && (
             <button onClick={exportarTodas}
               style={{ padding:'7px 14px', background:'#16A34A', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:'pointer' }}>
-              ⬇ Exportar todas
+              Exportar todas
             </button>
           )}
         </div>
@@ -302,12 +302,10 @@ export default function FacturacionPage() {
       {/* ── Lista de tiendas ── */}
       {loading ? (
         <div style={{ textAlign:'center', padding:60, color:'#9CA3AF' }}>
-          <div style={{ fontSize:32, marginBottom:10 }}>💰</div>
           <div>Calculando facturación...</div>
         </div>
       ) : data.length === 0 ? (
         <div style={{ background:'white', border:'1px solid #E2E8F0', borderRadius:12, padding:48, textAlign:'center' }}>
-          <div style={{ fontSize:40, marginBottom:12 }}>📄</div>
           <div style={{ fontSize:15, fontWeight:500, marginBottom:6 }}>Sin datos</div>
           <div style={{ fontSize:13, color:'#6B7280' }}>Selecciona un mes y presiona Buscar</div>
         </div>
@@ -328,7 +326,7 @@ export default function FacturacionPage() {
                       <div style={{ fontWeight:500, fontSize:15 }}>{sf.store.name}</div>
                       <div style={{ fontSize:12, color:'#6B7280', marginTop:1 }}>
                         {sf.store.rut && <span style={{ marginRight:10 }}>RUT: {sf.store.rut}</span>}
-                        {sf.store.encargado && <span>👤 {sf.store.encargado}</span>}
+                        {sf.store.encargado && <span>Encargado: {sf.store.encargado}</span>}
                       </div>
                     </div>
                   </div>
@@ -348,7 +346,7 @@ export default function FacturacionPage() {
                       <button
                         onClick={e => { e.stopPropagation(); exportarExcel(sf) }}
                         style={{ padding:'6px 12px', background:'#16A34A', color:'white', border:'none', borderRadius:7, fontSize:12, fontWeight:500, cursor:'pointer' }}>
-                        ⬇ Excel
+                        Descargar Excel
                       </button>
                       <span style={{ fontSize:16, color:'#9CA3AF' }}>{expanded ? '▲' : '▼'}</span>
                     </div>

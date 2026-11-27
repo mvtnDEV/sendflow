@@ -253,7 +253,6 @@ export default function AlertasClient({ initial }: { initial: AlertRow[] }) {
           </div>
         ) : visibles.length === 0 ? (
           <div style={{ padding: 48, textAlign: "center" }}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>✅</div>
             <div style={{ fontSize: 14, fontWeight: 500 }}>
               {tab === "ACTIVE"
                 ? "Sin alertas activas"

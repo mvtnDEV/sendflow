@@ -63,7 +63,7 @@ export default function LoginPage() {
 
           {error && (
             <div style={{ background:'#FFF1F2', border:'1px solid #FECDD3', borderRadius:8, padding:'8px 12px', fontSize:13, color:'#9F1239', marginBottom:14 }}>
-              ⚠️ {error}
+              {error}
             </div>
           )}
 

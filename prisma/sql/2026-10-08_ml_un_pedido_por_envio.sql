@@ -5,7 +5,7 @@
 -- INSERT falla (P2002) y el webhook suma sus bultos al pedido que ya existe
 -- (src/lib/services/ml-pack.service.ts).
 --
--- ⚠ ORDEN DE ACTIVACIÓN (importante):
+-- ORDEN DE ACTIVACIÓN (importante):
 --   1. Publicar el código nuevo (con ML_AGRUPAR_PACKS sin definir: no cambia nada).
 --   2. Definir ML_AGRUPAR_PACKS=1 en Vercel y redeploy.
 --   3. Recién ahí correr este SQL.

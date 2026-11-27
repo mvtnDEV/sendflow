@@ -52,7 +52,7 @@ async function getToken(integration: {
         lastSyncAt: new Date(),
       },
     });
-    console.log("[ML webhook] 🔄 Token renovado automáticamente");
+    console.log("[ML webhook] Token renovado automáticamente");
     return refreshed.accessToken;
   }
 
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     token = await getToken(integration);
   } catch (err: any) {
     console.error(
-      "[ML webhook] ❌ Error obteniendo token:",
+      "[ML webhook] Error obteniendo token:",
       integration.store?.name,
       err.message,
     );
@@ -221,7 +221,7 @@ export async function POST(req: NextRequest) {
               fecha: deliveredDate,
             });
             console.log(
-              "[ML webhook] ✅ Notificado a Fret:",
+              "[ML webhook] Notificado a Fret:",
               existing.orderNumber,
             );
           } catch (err) {
@@ -239,7 +239,7 @@ export async function POST(req: NextRequest) {
           await notifyWebhooks(existing.id, "DELIVERED", existing.status);
         } catch {}
 
-        console.log("[ML webhook] ✅ Cerrado por Flex:", existing.orderNumber);
+        console.log("[ML webhook] Cerrado por Flex:", existing.orderNumber);
         return NextResponse.json({ ok: true, closed_by_flex: true });
       }
 
@@ -330,7 +330,7 @@ export async function POST(req: NextRequest) {
         })),
       });
       console.log(
-        "[ML webhook] 📦 Pack: orden",
+        "[ML webhook] Pack: orden",
         orderId,
         sumada ? "sumada a" : "ya estaba en",
         objetivo.orderNumber,
@@ -382,7 +382,7 @@ export async function POST(req: NextRequest) {
         createdBy: "webhook",
       });
 
-      console.log("[ML webhook] ✅ Pedido creado:", orderId);
+      console.log("[ML webhook] Pedido creado:", orderId);
       return NextResponse.json({ ok: true, created: true });
     } catch (createErr: any) {
       if (createErr.code === "P2002") {

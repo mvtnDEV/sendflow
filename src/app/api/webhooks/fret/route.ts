@@ -137,7 +137,7 @@ async function propagarAPack(
       },
     });
     console.log(
-      "[Fret webhook] 📦 Pack propagado:",
+      "[Fret webhook] Pack propagado:",
       hermana.orderNumber,
       "->",
       data.status,
@@ -271,7 +271,7 @@ async function procesarWebhook(rawBody: string, eventHeader: string) {
         });
 
         console.log(
-          "[Fret webhook] 📸 Evidencia completada (pod_added):",
+          "[Fret webhook] Evidencia completada (pod_added):",
           order.orderNumber,
         );
         return;
@@ -387,7 +387,7 @@ async function procesarWebhook(rawBody: string, eventHeader: string) {
         });
 
         console.log(
-          "[Fret webhook] 📸 Evidencia completada (ya estaba entregado):",
+          "[Fret webhook] Evidencia completada (ya estaba entregado):",
           order.orderNumber,
         );
         return;
@@ -447,7 +447,7 @@ async function procesarWebhook(rawBody: string, eventHeader: string) {
       });
 
       console.log(
-        "[Fret webhook] ✅ Actualizado:",
+        "[Fret webhook] Actualizado:",
         order.orderNumber,
         "->",
         newStatus,

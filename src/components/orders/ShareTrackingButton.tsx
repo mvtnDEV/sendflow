@@ -146,11 +146,11 @@ export default function ShareTrackingButton(props: Props) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <button type="button" onClick={share.whatsapp}
             style={{ ...btn, background: '#16A34A', color: 'white', border: 'none' }}>
-            💬 Enviar por WhatsApp{share.hasPhone ? '' : ' (elegir contacto)'}
+            Enviar por WhatsApp{share.hasPhone ? '' : ' (elegir contacto)'}
           </button>
           <button type="button" onClick={share.copy}
             style={{ ...btn, background: share.copied ? '#F0FDF4' : 'white', color: share.copied ? '#166534' : '#0B1628', border: '1px solid #E2E8F0' }}>
-            {share.copied ? '✓ Link copiado' : '🔗 Copiar link'}
+            {share.copied ? 'Link copiado' : 'Copiar link'}
           </button>
           {mounted && share.canNativeShare && (
             <button type="button" onClick={share.nativeShare}
@@ -183,7 +183,7 @@ export default function ShareTrackingButton(props: Props) {
           border: '1px solid #E2E8F0',
         }}
       >
-        {share.copied ? '✓' : <ShareIcon />}
+        {share.copied ? 'OK' : <ShareIcon />}
       </button>
       {open && pos && (
         <div role="menu" style={{
@@ -193,11 +193,11 @@ export default function ShareTrackingButton(props: Props) {
         }}>
           <button type="button" role="menuitem" style={itemStyle}
             onClick={() => { share.whatsapp(); setOpen(false) }}>
-            💬 Enviar por WhatsApp
+            Enviar por WhatsApp
           </button>
           <button type="button" role="menuitem" style={itemStyle}
             onClick={() => { share.copy(); setOpen(false) }}>
-            🔗 Copiar link
+            Copiar link
           </button>
           {mounted && share.canNativeShare && (
             <button type="button" role="menuitem" style={itemStyle}

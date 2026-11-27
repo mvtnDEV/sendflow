@@ -279,15 +279,15 @@ export default function RecepcionesClient({
       if (data.ok) {
         setResultado({
           ok: true,
-          msg: `✅ ${data.updated} pedido${data.updated !== 1 ? "s" : ""} recepcionado${data.updated !== 1 ? "s" : ""} y enviado${data.updated !== 1 ? "s" : ""} a Now`,
+          msg: `${data.updated} pedido${data.updated !== 1 ? "s" : ""} recepcionado${data.updated !== 1 ? "s" : ""} y enviado${data.updated !== 1 ? "s" : ""} a Now`,
         });
         setSelected(new Set());
         setTimeout(() => router.refresh(), 1500);
       } else {
-        setResultado({ ok: false, msg: `❌ Error: ${data.error}` });
+        setResultado({ ok: false, msg: `Error: ${data.error}` });
       }
     } catch {
-      setResultado({ ok: false, msg: "❌ Error al recepcionar" });
+      setResultado({ ok: false, msg: "Error al recepcionar" });
     } finally {
       setLoadingRecepcionar(false);
     }
@@ -310,7 +310,7 @@ export default function RecepcionesClient({
     const aReasignar = ids.filter((id) => !pendientes.some((o) => o.id === id));
     const aviso =
       aReasignar.length > 0
-        ? `\n\n⚠ ${aReasignar.length} de ellos ya están recepcionados o en camino (probablemente con Now). ` +
+        ? `\n\n${aReasignar.length} de ellos ya están recepcionados o en camino (probablemente con Now). ` +
           `Volverán a "Creado" y se enviarán a Fret. Cancélalos en Now para que no queden con dos operadores.`
         : "";
     if (
@@ -331,15 +331,15 @@ export default function RecepcionesClient({
       if (data.ok) {
         setResultado({
           ok: true,
-          msg: `✅ ${data.enviados} pedido${data.enviados !== 1 ? "s" : ""} enviado${data.enviados !== 1 ? "s" : ""} a Fret`,
+          msg: `${data.enviados} pedido${data.enviados !== 1 ? "s" : ""} enviado${data.enviados !== 1 ? "s" : ""} a Fret`,
         });
         setSelected(new Set());
         setTimeout(() => router.refresh(), 1500);
       } else {
-        setResultado({ ok: false, msg: `❌ Error: ${data.error}` });
+        setResultado({ ok: false, msg: `Error: ${data.error}` });
       }
     } catch {
-      setResultado({ ok: false, msg: "❌ Error al enviar a Fret" });
+      setResultado({ ok: false, msg: "Error al enviar a Fret" });
     } finally {
       setLoadingFret(false);
     }
@@ -365,14 +365,14 @@ export default function RecepcionesClient({
       if (data.ok) {
         setResultado({
           ok: true,
-          msg: `✅ ${data.updated} pedido${data.updated !== 1 ? "s" : ""} en camino`,
+          msg: `${data.updated} pedido${data.updated !== 1 ? "s" : ""} en camino`,
         });
         setTimeout(() => router.refresh(), 1500);
       } else {
-        setResultado({ ok: false, msg: `❌ Error: ${data.error}` });
+        setResultado({ ok: false, msg: `Error: ${data.error}` });
       }
     } catch {
-      setResultado({ ok: false, msg: "❌ Error al poner en camino" });
+      setResultado({ ok: false, msg: "Error al poner en camino" });
     } finally {
       setLoadingEnCamino(false);
     }
@@ -452,8 +452,8 @@ export default function RecepcionesClient({
               }}
             >
               {loadingRecepcionar
-                ? `⏳ Recepcionando…`
-                : `📥 Recepcionar Now (${selected.size > 0 ? selected.size : pendientes.length})`}
+                ? `Recepcionando…`
+                : `Recepcionar Now (${selected.size > 0 ? selected.size : pendientes.length})`}
             </button>
           </>
         )}
@@ -473,8 +473,8 @@ export default function RecepcionesClient({
             }}
           >
             {loadingFret
-              ? `⏳ Enviando a Fret…`
-              : `🚚 Enviar a Fret (${selected.size > 0 ? selected.size : pendientes.length})`}
+              ? `Enviando a Fret…`
+              : `Enviar a Fret (${selected.size > 0 ? selected.size : pendientes.length})`}
           </button>
         )}
         {isSuperAdmin && esSenby && recibidos.length > 0 && (
@@ -493,8 +493,8 @@ export default function RecepcionesClient({
             }}
           >
             {loadingEnCamino
-              ? `⏳ Poniendo ${recibidos.length} en camino…`
-              : `🚚 Poner en camino (${recibidos.length})`}
+              ? `Poniendo ${recibidos.length} en camino…`
+              : `Poner en camino (${recibidos.length})`}
           </button>
         )}
         {orders.length > 0 && (
@@ -513,10 +513,10 @@ export default function RecepcionesClient({
             }}
           >
             {loadingEtiquetas
-              ? "⏳ Generando..."
+              ? "Generando..."
               : selected.size > 0
-                ? `🖨 (${selected.size})`
-                : `🖨 Imprimir (${orders.length})`}
+                ? `Imprimir (${selected.size})`
+                : `Imprimir (${orders.length})`}
           </button>
         )}
         <button
@@ -533,7 +533,7 @@ export default function RecepcionesClient({
             cursor: loadingExport ? "not-allowed" : "pointer",
           }}
         >
-          {loadingExport ? "⏳..." : "⬇ Excel"}
+          {loadingExport ? "..." : "Descargar Excel"}
         </button>
         {isSuperAdmin && flexEsperando.length > 0 && (
           <button
@@ -551,8 +551,8 @@ export default function RecepcionesClient({
             }}
           >
             {loadingExportFlex
-              ? "⏳..."
-              : `⬇ Flex esperando (${flexEsperando.length})`}
+              ? "..."
+              : `Flex esperando (${flexEsperando.length})`}
           </button>
         )}
         {selected.size > 0 && (
@@ -601,9 +601,6 @@ export default function RecepcionesClient({
             color: "#9CA3AF",
           }}
         >
-          <div style={{ fontSize: 40, marginBottom: 12 }}>
-            {todayOnly ? "📅" : "📦"}
-          </div>
           <div
             style={{
               fontSize: 15,
@@ -1132,7 +1129,7 @@ export default function RecepcionesClient({
                                 border: "1px solid #BBF7D0",
                               }}
                             >
-                              📦 Escaneado
+                              Escaneado
                             </span>
                           ) : (
                             <span
@@ -1147,7 +1144,7 @@ export default function RecepcionesClient({
                                 border: "1px solid #FDE68A",
                               }}
                             >
-                              ⏳ Esperando
+                              Esperando
                             </span>
                           )}
                         </td>
@@ -1184,7 +1181,7 @@ export default function RecepcionesClient({
                         </span>
                         {order.evidencePhoto1 && (
                           <span style={{ marginLeft: 4, fontSize: 11 }}>
-                            📷
+                            Foto
                           </span>
                         )}
                         {order.labelUrl && isStoreAdmin && (
@@ -1201,7 +1198,7 @@ export default function RecepcionesClient({
                               border: "1px solid #BBF7D0",
                             }}
                           >
-                            🖨 Impresa
+                            Impresa
                           </span>
                         )}
                       </td>
@@ -1476,7 +1473,7 @@ export default function RecepcionesClient({
                             border: "1px solid #BBF7D0",
                           }}
                         >
-                          📦 Flex escaneado
+                          Flex escaneado
                         </span>
                       ) : (
                         <span
@@ -1490,11 +1487,11 @@ export default function RecepcionesClient({
                             border: "1px solid #FDE68A",
                           }}
                         >
-                          ⏳ Esperando Flex
+                          Esperando Flex
                         </span>
                       ))}
                     {order.evidencePhoto1 && (
-                      <span style={{ fontSize: 11 }}>📷</span>
+                      <span style={{ fontSize: 11 }}>Foto</span>
                     )}
                     {order.labelUrl && isStoreAdmin && (
                       <span
@@ -1508,7 +1505,7 @@ export default function RecepcionesClient({
                           border: "1px solid #BBF7D0",
                         }}
                       >
-                        🖨 Impresa
+                        Impresa
                       </span>
                     )}
                   </div>

@@ -7,9 +7,9 @@ const COMUNAS_RM = ['Santiago', 'Providencia', 'Las Condes', 'Ñuñoa', 'Vitacur
 const REGIONES  = ['Metropolitana', 'Valparaíso', 'Biobío', 'La Araucanía', 'Los Lagos', "O'Higgins", 'Maule', 'Antofagasta', 'Coquimbo', 'Atacama', 'Tarapacá', 'Arica y Parinacota', 'Aysén', 'Magallanes']
 
 const TIPOS_SERVICIO = [
-  { value: 'entrega',  label: '📦 Entrega',          desc: 'Entrega normal de pedido al cliente' },
-  { value: 'retiro',   label: '🔄 Retiro',            desc: 'Retiro de producto desde el cliente' },
-  { value: 'cambio',   label: '↔️ Cambio',            desc: 'Retiro y entrega simultánea de productos' },
+  { value: 'entrega',  label: 'Entrega',          desc: 'Entrega normal de pedido al cliente' },
+  { value: 'retiro',   label: 'Retiro',            desc: 'Retiro de producto desde el cliente' },
+  { value: 'cambio',   label: 'Cambio',            desc: 'Retiro y entrega simultánea de productos' },
 ]
 
 const inp: React.CSSProperties = { width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, outline:'none', fontFamily:'inherit', background:'white' }
@@ -196,7 +196,7 @@ export default function NuevoPedidoPage() {
         {(esRetiro || esCambio) && (
           <div style={{ ...card, border:'1px solid #FDE68A', background:'#FFFBEB' }}>
             <div style={{ ...sec, color:'#92400E' }}>
-              {esCambio ? '🔄 Dirección de retiro' : '🔄 Dirección de retiro'}
+              {esCambio ? 'Dirección de retiro' : 'Dirección de retiro'}
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
               <div style={{ gridColumn:'1/-1' }}>

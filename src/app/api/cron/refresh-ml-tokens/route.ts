@@ -48,7 +48,7 @@ export async function GET(req: Request) {
       // ── Token expirado — intentar refresh ──
       if (!refreshToken) {
         console.warn(
-          "[ML Refresh] ⚠️ Token expirado SIN refresh_token:",
+          "[ML Refresh] Token expirado SIN refresh_token:",
           int.store.name,
         );
         results.push({ store: int.store.name, status: "expirado_sin_refresh" });
@@ -69,7 +69,7 @@ export async function GET(req: Request) {
       if (!res.ok) {
         const err = await res.text();
         console.error(
-          "[ML Refresh] ❌ Error renovando:",
+          "[ML Refresh] Error renovando:",
           int.store.name,
           res.status,
           err,
@@ -94,7 +94,7 @@ export async function GET(req: Request) {
         },
       });
 
-      console.log("[ML Refresh] ✅ Token renovado:", int.store.name);
+      console.log("[ML Refresh] Token renovado:", int.store.name);
       results.push({ store: int.store.name, status: "renovado" });
     } catch (err: any) {
       console.error("[ML Refresh] Error:", int.store.name, err.message);

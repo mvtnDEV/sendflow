@@ -88,7 +88,7 @@ export default function OrderActions({
     try {
       const res  = await fetch(`/api/orders/${orderId}/send-enviosnow`, { method:'POST' })
       const data = await res.json()
-      if (data.ok) alert('✅ Enviado a Envios Now correctamente')
+      if (data.ok) alert('Enviado a Envios Now correctamente')
       else setError(`Error Envios Now: ${data.error}`)
     } catch {
       setError('Error de conexión con Envios Now')
@@ -206,7 +206,7 @@ export default function OrderActions({
                   display:'flex', alignItems:'center', justifyContent:'center', gap:6,
                   opacity: loading && loading !== 'ENVIOSNOW' ? 0.5 : 1,
                 }}>
-                {loading === 'ENVIOSNOW' ? 'Enviando...' : '🚚 Reenviar a Envios Now'}
+                {loading === 'ENVIOSNOW' ? 'Enviando...' : 'Reenviar a Envios Now'}
               </button>
             </>
           )}
@@ -218,7 +218,7 @@ export default function OrderActions({
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:50, padding:16 }}
           onClick={e => { if (e.target === e.currentTarget) setShowDelivery(false) }}>
           <div style={{ background:'white', borderRadius:16, padding:28, width:'100%', maxWidth:480, maxHeight:'90vh', overflowY:'auto' }}>
-            <div style={{ fontSize:16, fontWeight:600, marginBottom:4 }}>✅ Confirmar entrega</div>
+            <div style={{ fontSize:16, fontWeight:600, marginBottom:4 }}>Confirmar entrega</div>
             <div style={{ fontSize:13, color:'#6B7280', marginBottom:20 }}>Registra los datos de quien recibió el pedido</div>
             {error && (
               <div style={{ background:'#FFF1F2', border:'1px solid #FECDD3', borderRadius:8, padding:'8px 12px', fontSize:12, color:'#9F1239', marginBottom:14 }}>
@@ -252,7 +252,7 @@ export default function OrderActions({
                 ) : (
                   <button onClick={() => photoRef.current?.click()}
                     style={{ width:'100%', padding:'20px', background:'#F8FAFC', border:'2px dashed #E2E8F0', borderRadius:8, cursor:'pointer', fontSize:13, color:'#9CA3AF' }}>
-                    📷 Subir foto de evidencia (opcional)
+                    Subir foto de evidencia (opcional)
                   </button>
                 )}
                 <input ref={photoRef} type="file" accept="image/*" onChange={loadPhoto} style={{ display:'none' }}/>
@@ -265,7 +265,7 @@ export default function OrderActions({
               </button>
               <button onClick={confirmDelivery} disabled={!!loading}
                 style={{ flex:2, padding:'10px', background:loading?'#93C5FD':'#16A34A', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:loading?'not-allowed':'pointer', fontFamily:'inherit' }}>
-                {loading ? 'Guardando...' : '✅ Confirmar entrega'}
+                {loading ? 'Guardando...' : 'Confirmar entrega'}
               </button>
             </div>
           </div>
@@ -277,7 +277,7 @@ export default function OrderActions({
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:50, padding:16 }}
           onClick={e => { if (e.target === e.currentTarget) { setShowIncident(false); setError('') } }}>
           <div style={{ background:'white', borderRadius:16, padding:28, width:'100%', maxWidth:480, maxHeight:'90vh', overflowY:'auto' }}>
-            <div style={{ fontSize:16, fontWeight:600, marginBottom:4 }}>❌ Reportar incidencia</div>
+            <div style={{ fontSize:16, fontWeight:600, marginBottom:4 }}>Reportar incidencia</div>
             <div style={{ fontSize:13, color:'#6B7280', marginBottom:20 }}>Indica el motivo por el que no se pudo entregar el pedido</div>
             {error && (
               <div style={{ background:'#FFF1F2', border:'1px solid #FECDD3', borderRadius:8, padding:'8px 12px', fontSize:12, color:'#9F1239', marginBottom:14 }}>
@@ -320,7 +320,7 @@ export default function OrderActions({
               </button>
               <button onClick={confirmIncident} disabled={!!loading}
                 style={{ flex:2, padding:'10px', background:loading?'#FCA5A5':'#DC2626', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:loading?'not-allowed':'pointer', fontFamily:'inherit' }}>
-                {loading ? 'Guardando...' : '❌ Confirmar incidencia'}
+                {loading ? 'Guardando...' : 'Confirmar incidencia'}
               </button>
             </div>
           </div>

@@ -140,14 +140,14 @@ function ApiKeysTab() {
         </div>
         {newKey && (
           <div style={{ background:'#F0FDF4', border:'1px solid #BBF7D0', borderRadius:12, padding:20 }}>
-            <div style={{ fontSize:13, fontWeight:600, color:'#166534', marginBottom:8 }}>✅ API Key generada — cópiala ahora</div>
+            <div style={{ fontSize:13, fontWeight:600, color:'#166534', marginBottom:8 }}>API Key generada — cópiala ahora</div>
             <div style={{ fontSize:12, color:'#166534', marginBottom:12 }}>Esta key solo se mostrará una vez. Guárdala en un lugar seguro.</div>
             <div style={{ background:'white', border:'1px solid #BBF7D0', borderRadius:8, padding:'10px 14px', fontFamily:'monospace', fontSize:12, color:'#0B1628', wordBreak:'break-all', marginBottom:10 }}>
               {newKey}
             </div>
             <button onClick={() => copyKey(newKey)}
               style={{ width:'100%', padding:'9px', background:'#16A34A', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:'pointer' }}>
-              {copied ? '✓ Copiado' : 'Copiar API Key'}
+              {copied ? 'Copiado' : 'Copiar API Key'}
             </button>
             <button onClick={() => setNewKey(null)}
               style={{ width:'100%', padding:'8px', background:'none', border:'none', fontSize:12, color:'#6B7280', cursor:'pointer', marginTop:6 }}>
@@ -162,7 +162,6 @@ function ApiKeysTab() {
           <div style={{ textAlign:'center', padding:'40px 0', color:'#9CA3AF', fontSize:13 }}>Cargando...</div>
         ) : apiKeys.length === 0 ? (
           <div style={{ textAlign:'center', padding:'40px 0', color:'#9CA3AF' }}>
-            <div style={{ fontSize:32, marginBottom:8 }}>🔑</div>
             <div style={{ fontSize:13 }}>No hay API Keys generadas</div>
           </div>
         ) : (
@@ -335,7 +334,6 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
 
   if (stores.length === 0) return (
     <div style={{ textAlign:'center', padding:'60px 20px' }}>
-      <div style={{ fontSize:40, marginBottom:14 }}>🏪</div>
       <div style={{ fontSize:16, fontWeight:500, marginBottom:6 }}>Primero crea una tienda</div>
       <a href="/tiendas" style={{ padding:'10px 22px', background:'#2563EB', color:'white', borderRadius:8, fontSize:13, fontWeight:500 }}>Ir a Tiendas →</a>
     </div>
@@ -376,7 +374,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
             style={{ padding:'7px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, outline:'none', fontFamily:'inherit', maxWidth:280 }}>
             {stores.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
-          {saved && <span style={{ fontSize:12, color:'#166534', background:'#F0FDF4', padding:'4px 12px', borderRadius:20, fontWeight:500 }}>✓ Guardado</span>}
+          {saved && <span style={{ fontSize:12, color:'#166534', background:'#F0FDF4', padding:'4px 12px', borderRadius:20, fontWeight:500 }}>Guardado</span>}
         </div>
 
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
@@ -392,7 +390,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
             {tab === 'SHOPIFY' && (<>
               {integration?.isActive && integration.externalStoreId && (
                 <div style={{ background:'#F0FDF4', border:'1px solid #BBF7D0', borderRadius:10, padding:'12px 14px', marginBottom:16, fontSize:12, color:'#166534', lineHeight:1.5 }}>
-                  ✅ Conectada a <strong>{integration.externalStoreId}</strong>
+                  Conectada a <strong>{integration.externalStoreId}</strong>
                   {integration.lastSyncAt && <> · último pedido recibido {new Date(integration.lastSyncAt).toLocaleString('es-CL', { timeZone:'America/Santiago', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })}</>}
                   <div style={{ color:'#16A34A', marginTop:2 }}>Para cambiar de app o reconectar, vuelve a ingresar los datos.</div>
                 </div>
@@ -416,7 +414,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
                   background: shopifyMsg.ok ? '#F0FDF4' : '#FFF1F2',
                   color:      shopifyMsg.ok ? '#166534' : '#9F1239',
                   border:     `1px solid ${shopifyMsg.ok ? '#BBF7D0' : '#FECDD3'}` }}>
-                  {shopifyMsg.ok ? '✓ ' : '✗ '}{shopifyMsg.text}
+                  {shopifyMsg.ok ? '' : 'Error: '}{shopifyMsg.text}
                 </div>
               )}
               <button onClick={connectShopify} disabled={saving || !form.key1 || !form.key2 || !form.secret}
@@ -448,7 +446,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
                 <button onClick={handleTest}
                   style={{ padding:'9px 16px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, background:'white', cursor:'pointer',
                     color: testOk === true ? '#166534' : testOk === false ? '#9F1239' : '#374151' }}>
-                  {testOk === true ? '✓ Conexión OK' : testOk === false ? '✗ Error' : 'Probar conexión'}
+                  {testOk === true ? 'Conexión OK' : testOk === false ? 'Error' : 'Probar conexión'}
                 </button>
                 <button onClick={handleSave} disabled={saving}
                   style={{ flex:1, padding:'9px', background:saving?'#93C5FD':'#2563EB', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:saving?'not-allowed':'pointer' }}>
@@ -476,7 +474,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
                 <button onClick={handleTest}
                   style={{ padding:'9px 16px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, background:'white', cursor:'pointer',
                     color: testOk === true ? '#166534' : testOk === false ? '#9F1239' : '#374151' }}>
-                  {testOk === true ? '✓ Conexión OK' : testOk === false ? '✗ Error' : 'Probar conexión'}
+                  {testOk === true ? 'Conexión OK' : testOk === false ? 'Error' : 'Probar conexión'}
                 </button>
                 <button onClick={handleSave} disabled={saving}
                   style={{ flex:1, padding:'9px', background:saving?'#93C5FD':'#2563EB', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:saving?'not-allowed':'pointer' }}>
@@ -501,7 +499,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
                     {cuentasML.map(c => (
                       <div key={c.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, background:'#F0FDF4', border:'1px solid #BBF7D0', borderRadius:10, padding:'12px 14px', marginBottom:8 }}>
                         <div style={{ minWidth:0 }}>
-                          <div style={{ fontSize:13, fontWeight:500, color:'#166534' }}>✅ {c.accountLabel ?? 'Cuenta de ML'}</div>
+                          <div style={{ fontSize:13, fontWeight:500, color:'#166534' }}>{c.accountLabel ?? 'Cuenta de ML'}</div>
                           <div style={{ fontSize:11, color:'#16A34A' }}>ID {c.externalStoreId ?? 'sin ID'}</div>
                         </div>
                         <button onClick={() => desconectarCuentaML(c.id, c.accountLabel ?? c.externalStoreId ?? 'de ML')}
@@ -515,7 +513,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
                     </div>
                     <a href={`/api/auth/ml?state=${storeId}`}
                       style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:8, width:'100%', padding:'11px', background:'#FFE600', color:'#333', borderRadius:8, fontSize:13, fontWeight:600, textDecoration:'none' }}>
-                      ➕ Conectar otra cuenta de ML
+                      Conectar otra cuenta de ML
                     </a>
                     <div style={{ fontSize:11, color:'#9CA3AF', marginTop:6, lineHeight:1.5 }}>
                       Antes de conectar otra cuenta, cierra sesión de Mercado Libre en este navegador (o usa una ventana de incógnito): ML conecta la cuenta que tenga abierta. Si los pedidos de una cuenta dejaron de llegar, vuelve a conectarla con este mismo botón.
@@ -530,7 +528,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
                     </div>
                     <a href={`/api/auth/ml?state=${storeId}`}
                       style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:8, width:'100%', padding:'13px', background:'#FFE600', color:'#333', borderRadius:8, fontSize:14, fontWeight:700, textDecoration:'none' }}>
-                      🔗 Conectar con Mercado Libre
+                      Conectar con Mercado Libre
                     </a>
                     <div style={{ fontSize:11, color:'#9CA3AF', marginTop:6, textAlign:'center' }}>
                       Serás redirigido a Mercado Libre para autorizar el acceso
@@ -554,7 +552,7 @@ export default function IntegracionesClient({ stores }: { stores: Store[] }) {
                 </div>
                 <button onClick={copyWebhookUrl}
                   style={{ width:'100%', padding:'8px', border:`1px solid ${plat.border}`, borderRadius:8, fontSize:12, background:plat.bg, color:plat.color, cursor:'pointer', fontWeight:500 }}>
-                  {copied ? '✓ Copiado' : 'Copiar URL'}
+                  {copied ? 'Copiado' : 'Copiar URL'}
                 </button>
               </div>
             )}

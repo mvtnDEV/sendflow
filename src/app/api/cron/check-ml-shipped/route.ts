@@ -54,11 +54,11 @@ async function getTokenForCuenta(order: { integrationId: string | null; storeId:
           lastSyncAt: new Date(),
         },
       });
-      console.log("[ML cron] 🔄 Token renovado para cuenta:", clave);
+      console.log("[ML cron] Token renovado para cuenta:", clave);
       tokenCache.set(clave, refreshed.accessToken);
       return refreshed.accessToken;
     } catch (err: any) {
-      console.error("[ML cron] ❌ Refresh falló:", clave, err.message);
+      console.error("[ML cron] Refresh falló:", clave, err.message);
       return null;
     }
   }
@@ -205,7 +205,7 @@ export async function GET(req: Request) {
               shipmentId: String(shippingId),
               fecha: deliveredDate,
             });
-            console.log("[ML cron] ✅ Notificado a Fret:", order.orderNumber);
+            console.log("[ML cron] Notificado a Fret:", order.orderNumber);
           } catch (err) {
             console.error(
               "[ML cron] Error notificando a Fret:",

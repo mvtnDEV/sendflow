@@ -160,7 +160,7 @@ export async function createOrder(input: CreateOrderInput) {
               });
             }
             console.log(
-              "[Fret] 📦 Pack agrupado:",
+              "[Fret] Pack agrupado:",
               order.orderNumber,
               "→ mismo FR que",
               hermana.orderNumber,
@@ -170,7 +170,7 @@ export async function createOrder(input: CreateOrderInput) {
           }
           // Hermana sin FR- — no enviar, el retry-fret lo resolverá con bultos sumados
           console.log(
-            "[Fret] 📦 Pack:",
+            "[Fret] Pack:",
             order.orderNumber,
             "— hermana",
             hermana.orderNumber,
@@ -213,7 +213,7 @@ export async function createOrder(input: CreateOrderInput) {
       if (result.ok && result.created[0]) {
         await guardarFR(result.created[0].order_code);
         console.log(
-          "[Fret] ✅ Pedido creado:",
+          "[Fret] Pedido creado:",
           order.orderNumber,
           "→",
           result.created[0].order_code,
@@ -234,7 +234,7 @@ export async function createOrder(input: CreateOrderInput) {
         );
       } else if (result.rejected?.[0]) {
         console.warn(
-          "[Fret] ❌ Rechazado:",
+          "[Fret] Rechazado:",
           order.orderNumber,
           "| campo:",
           result.rejected[0].field,
@@ -243,7 +243,7 @@ export async function createOrder(input: CreateOrderInput) {
         );
       } else if (result.error) {
         console.warn(
-          "[Fret] ⚠️ Error, reintentando en 2s:",
+          "[Fret] Error, reintentando en 2s:",
           order.orderNumber,
           result.error,
         );
@@ -252,7 +252,7 @@ export async function createOrder(input: CreateOrderInput) {
         if (retry.ok && retry.created[0]) {
           await guardarFR(retry.created[0].order_code);
           console.log(
-            "[Fret] ✅ Pedido creado (reintento):",
+            "[Fret] Pedido creado (reintento):",
             order.orderNumber,
             "→",
             retry.created[0].order_code,
@@ -267,7 +267,7 @@ export async function createOrder(input: CreateOrderInput) {
           );
         } else {
           console.error(
-            "[Fret] ❌ Falló después de reintento:",
+            "[Fret] Falló después de reintento:",
             order.orderNumber,
             retry.error ?? retry.rejected?.[0]?.detail,
           );

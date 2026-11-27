@@ -117,7 +117,7 @@ export async function GET(req: Request) {
         shippingProcesados.add(shippingKey);
 
         console.log(
-          "[Retry Fret] 📦 Pack detectado:",
+          "[Retry Fret] Pack detectado:",
           shippingKey,
           "→",
           packOrders.length,
@@ -167,7 +167,7 @@ export async function GET(req: Request) {
           });
 
           console.log(
-            "[Retry Fret] ✅ Pack enviado:",
+            "[Retry Fret] Pack enviado:",
             order.orderNumber,
             "→",
             frCode,
@@ -192,7 +192,7 @@ export async function GET(req: Request) {
           }
         } else {
           console.warn(
-            "[Retry Fret] ❌ Pack falló:",
+            "[Retry Fret] Pack falló:",
             order.orderNumber,
             result.error ?? result.rejected?.[0]?.detail,
           );
@@ -233,7 +233,7 @@ export async function GET(req: Request) {
           });
         }
         console.log(
-          "[Retry Fret] ✅",
+          "[Retry Fret] ",
           order.orderNumber,
           "→",
           result.created[0].order_code,
@@ -259,7 +259,7 @@ export async function GET(req: Request) {
         });
       } else {
         console.warn(
-          "[Retry Fret] ❌",
+          "[Retry Fret] ",
           order.orderNumber,
           result.error ?? result.rejected?.[0]?.detail,
         );

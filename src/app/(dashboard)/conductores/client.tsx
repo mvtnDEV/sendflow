@@ -59,7 +59,6 @@ export default function ConductoresClient({ drivers: initial, stores }: { driver
 
       {drivers.length === 0 ? (
         <div style={{ background:'white', border:'2px dashed #E2E8F0', borderRadius:12, padding:48, textAlign:'center' }}>
-          <div style={{ fontSize:40, marginBottom:12 }}>🚚</div>
           <div style={{ fontSize:15, fontWeight:500, marginBottom:6 }}>Sin conductores aún</div>
           <div style={{ fontSize:13, color:'#6B7280', marginBottom:18 }}>Los conductores usan la app móvil con su PIN para gestionar entregas</div>
           <button onClick={() => setModal(true)} style={{ padding:'10px 22px', background:'#2563EB', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:'pointer' }}>
@@ -91,8 +90,8 @@ export default function ConductoresClient({ drivers: initial, stores }: { driver
                   </button>
                 </div>
                 <div style={{ borderTop:'1px solid #F1F5F9', paddingTop:10, display:'flex', flexDirection:'column', gap:5 }}>
-                  {d.phone && <div style={{ fontSize:12, color:'#6B7280' }}>📞 {d.phone}</div>}
-                  {store   && <div style={{ fontSize:12, color:'#6B7280' }}>🏪 {store.name}</div>}
+                  {d.phone && <div style={{ fontSize:12, color:'#6B7280' }}>Tel. {d.phone}</div>}
+                  {store   && <div style={{ fontSize:12, color:'#6B7280' }}>Tienda: {store.name}</div>}
                   <div style={{ fontSize:11, color:'#9CA3AF' }}>
                     {d.lastLoginAt
                       ? `Último acceso: ${new Date(d.lastLoginAt).toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}`

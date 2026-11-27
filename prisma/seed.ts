@@ -4,11 +4,11 @@ import bcrypt from 'bcryptjs'
 const prisma = new PrismaClient()
 
 async function main() {
-  console.log('\n🔧 Moovex — Setup inicial\n')
+  console.log('\nMoovex — Setup inicial\n')
 
   const count = await prisma.user.count()
   if (count > 0) {
-    console.log('⚠️  Ya existen usuarios en la base de datos. Seed omitido.')
+    console.log('Ya existen usuarios en la base de datos. Seed omitido.')
     console.log('   Para resetear: npx prisma db push --force-reset && npm run db:seed\n')
     return
   }
@@ -34,10 +34,10 @@ async function main() {
     },
   })
 
-  console.log('✅ Primer Super Admin creado:')
+  console.log('Primer Super Admin creado:')
   console.log(`   Email:  ${admin.email}`)
   console.log(`   Nombre: ${admin.name}`)
-  console.log('\n⚠️  IMPORTANTE: Cambia la contraseña al primer login.')
+  console.log('\nIMPORTANTE: Cambia la contraseña al primer login.')
   console.log('   Desde el sistema: Usuarios → tu perfil → Cambiar contraseña\n')
 }
 

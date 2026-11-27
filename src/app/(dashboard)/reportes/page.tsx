@@ -48,9 +48,9 @@ function nsColor(ns: number | null): string {
 
 function nsLabel(ns: number | null): string {
   if (ns === null) return '—'
-  if (ns >= 95) return '✅ Excelente'
-  if (ns >= 85) return '⚠️ Regular'
-  return '❌ Bajo'
+  if (ns >= 95) return 'Excelente'
+  if (ns >= 85) return 'Regular'
+  return 'Bajo'
 }
 
 export default function ReportesPage() {
@@ -142,7 +142,6 @@ async function exportTienda() {
 
   if (loading && !data) return (
     <div style={{ padding:60, textAlign:'center', color:'#9CA3AF' }}>
-      <div style={{ fontSize:32, marginBottom:10 }}>📊</div>
       <div>Cargando reportes...</div>
     </div>
   )
@@ -165,7 +164,7 @@ async function exportTienda() {
           </select>
           <button onClick={exportCSV} disabled={!data}
             style={{ padding:'7px 14px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, background:'white', cursor:'pointer' }}>
-            ⬇ CSV
+            Descargar CSV
           </button>
         </div>
       </div>
@@ -205,11 +204,11 @@ async function exportTienda() {
 
       <div style={{ display:'flex', gap:0, marginBottom:16, borderBottom:'1px solid #E2E8F0', overflowX:'auto' }}>
         {([
-          { key:'ns',          label:'📊 NS Diario' },
-          { key:'overview',    label:'📈 Evolución' },
-          { key:'plataformas', label:'🔗 Plataformas' },
-          { key:'conductores', label:'🚚 Conductores' },
-          { key:'comunas',     label:'📍 Comunas' },
+          { key:'ns',          label:'NS Diario' },
+          { key:'overview',    label:'Evolución' },
+          { key:'plataformas', label:'Plataformas' },
+          { key:'conductores', label:'Conductores' },
+          { key:'comunas',     label:'Comunas' },
         ] as {key:typeof tab;label:string}[]).map(t => (
           <button key={t.key} onClick={()=>setTab(t.key)}
             style={{ padding:'10px 18px', fontSize:13, fontWeight:tab===t.key?500:400, background:'none', border:'none', cursor:'pointer', whiteSpace:'nowrap',
@@ -419,7 +418,7 @@ async function exportTienda() {
       {/* ── Reporte por tienda — solo SUPER_ADMIN ── */}
       {userRole === 'SUPER_ADMIN' && (
         <div style={{ background:'white', border:'1px solid #E2E8F0', borderRadius:12, padding:20, marginTop:16 }}>
-          <div style={{ fontSize:13, fontWeight:500, marginBottom:4 }}>📥 Reporte por tienda</div>
+          <div style={{ fontSize:13, fontWeight:500, marginBottom:4 }}>Reporte por tienda</div>
           <div style={{ fontSize:12, color:'#9CA3AF', marginBottom:16 }}>
             Descarga el Excel de pedidos del día por tienda — estados En camino, Entregado y No entregado
           </div>
@@ -433,7 +432,7 @@ async function exportTienda() {
               style={{ padding:'7px 12px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:13, fontFamily:'inherit' }}/>
             <button onClick={exportTienda} disabled={loadingExport2}
               style={{ padding:'7px 16px', background:loadingExport2?'#86EFAC':'#16A34A', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:loadingExport2?'not-allowed':'pointer' }}>
-              {loadingExport2 ? '⏳ Generando...' : '⬇ Descargar Excel'}
+              {loadingExport2 ? 'Generando...' : 'Descargar Excel'}
             </button>
           </div>
         </div>

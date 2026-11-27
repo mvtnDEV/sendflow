@@ -50,11 +50,11 @@ export async function POST(req: NextRequest) {
     try {
       await notifyWebhooks(order.id, 'IN_TRANSIT', 'RECEIVED')
       enviados++
-      console.log(`[Reenvio Senby] ✅ ${order.orderNumber}`)
+      console.log(`[Reenvio Senby] ${order.orderNumber}`)
       await new Promise(r => setTimeout(r, 300))
     } catch (err) {
       errores++
-      console.error(`[Reenvio Senby] ❌ ${order.orderNumber}:`, err)
+      console.error(`[Reenvio Senby] ${order.orderNumber}:`, err)
     }
   }
 

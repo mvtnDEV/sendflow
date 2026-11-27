@@ -209,7 +209,6 @@ export default function CargaMasivaPage() {
               onMouseOver={e => (e.currentTarget.style.borderColor = '#2563EB')}
               onMouseOut={e  => (e.currentTarget.style.borderColor = '#E2E8F0')}
               style={{ border:'2px dashed #E2E8F0', borderRadius:10, padding:'32px 24px', textAlign:'center', cursor:'pointer', transition:'all .12s' }}>
-              <div style={{ fontSize:32, marginBottom:10 }}>📊</div>
               <div style={{ fontSize:14, fontWeight:500, marginBottom:4 }}>Haz clic o arrastra tu archivo</div>
               <div style={{ fontSize:12, color:'#9CA3AF' }}>.xlsx o .xls — máximo 1000 filas</div>
               <input ref={fileRef} type="file" accept=".xlsx,.xls" onChange={handleFile} style={{ display:'none' }}/>
@@ -243,7 +242,7 @@ export default function CargaMasivaPage() {
             </div>
             <button onClick={downloadTemplate}
               style={{ width:'100%', padding:'10px', background:'#0B1628', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:'pointer' }}>
-              ⬇ Descargar plantilla Excel
+              Descargar plantilla Excel
             </button>
           </div>
         </div>
@@ -257,8 +256,8 @@ export default function CargaMasivaPage() {
             <div style={{ display:'flex', alignItems:'center', gap:16, flexWrap:'wrap', marginBottom:12 }}>
               <div style={{ fontSize:13 }}><span style={{ fontWeight:500 }}>Archivo:</span> {fileName}</div>
               <div style={{ fontSize:13 }}><span style={{ fontWeight:500 }}>Total:</span> {rows.length} filas</div>
-              <span style={{ fontSize:12, padding:'3px 10px', borderRadius:20, background:'#F0FDF4', color:'#166534', fontWeight:500 }}>✓ {validCount} válidas</span>
-              {invalidCount > 0 && <span style={{ fontSize:12, padding:'3px 10px', borderRadius:20, background:'#FFF1F2', color:'#9F1239', fontWeight:500 }}>✗ {invalidCount} con errores</span>}
+              <span style={{ fontSize:12, padding:'3px 10px', borderRadius:20, background:'#F0FDF4', color:'#166534', fontWeight:500 }}>{validCount} válidas</span>
+              {invalidCount > 0 && <span style={{ fontSize:12, padding:'3px 10px', borderRadius:20, background:'#FFF1F2', color:'#9F1239', fontWeight:500 }}>{invalidCount} con errores</span>}
               <div style={{ marginLeft:'auto', display:'flex', gap:8 }}>
                 <button onClick={() => { setStep(1); setRows([]); setFileName('') }}
                   style={{ padding:'7px 14px', border:'1px solid #E2E8F0', borderRadius:8, fontSize:12, background:'white', cursor:'pointer' }}>
@@ -267,7 +266,7 @@ export default function CargaMasivaPage() {
                 {validCount > 0 && (
                   <button onClick={() => handleImport()} disabled={loading}
                     style={{ padding:'7px 18px', background:loading?'#93C5FD':'#2563EB', color:'white', border:'none', borderRadius:8, fontSize:13, fontWeight:500, cursor:loading?'not-allowed':'pointer' }}>
-                    {loading ? 'Importando...' : `⬆ Importar ${validCount} pedido${validCount!==1?'s':''}`}
+                    {loading ? 'Importando...' : `Importar ${validCount} pedido${validCount!==1?'s':''}`}
                   </button>
                 )}
               </div>
@@ -306,8 +305,8 @@ export default function CargaMasivaPage() {
                       <td style={{ padding:'9px 12px', borderBottom:'1px solid #F1F5F9', fontSize:12, color:'#9CA3AF' }}>{i+1}</td>
                       <td style={{ padding:'9px 12px', borderBottom:'1px solid #F1F5F9' }}>
                         {row.valid
-                          ? <span style={{ fontSize:11, padding:'2px 8px', borderRadius:20, background:'#F0FDF4', color:'#166534', fontWeight:500 }}>✓ OK</span>
-                          : <span style={{ fontSize:11, padding:'2px 8px', borderRadius:20, background:'#FFF1F2', color:'#9F1239', fontWeight:500 }} title={row.error}>✗ {row.error}</span>
+                          ? <span style={{ fontSize:11, padding:'2px 8px', borderRadius:20, background:'#F0FDF4', color:'#166534', fontWeight:500 }}>OK</span>
+                          : <span style={{ fontSize:11, padding:'2px 8px', borderRadius:20, background:'#FFF1F2', color:'#9F1239', fontWeight:500 }} title={row.error}>{row.error}</span>
                         }
                       </td>
                       <td style={{ padding:'9px 12px', borderBottom:'1px solid #F1F5F9', fontSize:13 }}>{row.customerName || <span style={{ color:'#F87171' }}>—</span>}</td>
@@ -335,7 +334,6 @@ export default function CargaMasivaPage() {
         <div style={{ background:'white', border:'1px solid #E2E8F0', borderRadius:12, padding:40, textAlign:'center' }}>
           {result.created > 0 ? (
             <>
-              <div style={{ fontSize:48, marginBottom:14 }}>✅</div>
               <div style={{ fontSize:20, fontWeight:500, marginBottom:6 }}>¡Importación exitosa!</div>
               <div style={{ fontSize:15, color:'#6B7280', marginBottom:20 }}>
                 Se crearon <strong style={{ color:'#166534' }}>{result.created} pedido{result.created!==1?'s':''}</strong> correctamente
@@ -368,7 +366,6 @@ export default function CargaMasivaPage() {
             </>
           ) : (
             <>
-              <div style={{ fontSize:48, marginBottom:14 }}>❌</div>
               <div style={{ fontSize:18, fontWeight:500, marginBottom:16 }}>No se importó ningún pedido</div>
               {result.errors.length > 0 && (
                 <div style={{ background:'#FFF7ED', border:'1px solid #FDE68A', borderRadius:8, padding:12, marginBottom:16, textAlign:'left', fontSize:12, color:'#92400E' }}>

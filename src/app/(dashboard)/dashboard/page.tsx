@@ -99,7 +99,6 @@ export default async function DashboardPage() {
         <div style={{ background:'#FFFBEB', border:'1px solid #FDE68A', borderRadius:12, padding:16, marginBottom:16 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <span style={{ fontSize:16 }}>🕐</span>
               <span style={{ fontSize:14, fontWeight:500, color:'#92400E' }}>Por recepcionar</span>
               <span style={{ fontSize:11, fontWeight:500, background:'#FEF3C7', color:'#92400E', padding:'2px 8px', borderRadius:20, border:'1px solid #FDE68A' }}>
                 {statsHoy.pending} pedido{statsHoy.pending!==1?'s':''}
@@ -145,7 +144,6 @@ export default async function DashboardPage() {
       {recientesActivos.length === 0 && statsHoy.pending === 0 ? (
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
           <div style={{ background:'white', border:'2px dashed #E2E8F0', borderRadius:12, padding:36, textAlign:'center' }}>
-            <div style={{ fontSize:36, marginBottom:10 }}>📦</div>
             <div style={{ fontSize:15, fontWeight:500, marginBottom:6 }}>Sin pedidos hoy</div>
             <div style={{ fontSize:13, color:'#6B7280', marginBottom:18 }}>
               Los pedidos de tus integraciones aparecerán aquí automáticamente
@@ -155,12 +153,11 @@ export default async function DashboardPage() {
                 + Crear pedido
               </Link>
               <Link href="/pedidos/carga-masiva" style={{ padding:'8px 16px', background:'#0B1628', color:'white', borderRadius:8, fontSize:13, fontWeight:500, textDecoration:'none' }}>
-                ⬆ Carga Excel
+                Carga Excel
               </Link>
             </div>
           </div>
           <div style={{ background:'white', border:'2px dashed #E2E8F0', borderRadius:12, padding:36, textAlign:'center' }}>
-            <div style={{ fontSize:36, marginBottom:10 }}>⚡</div>
             <div style={{ fontSize:15, fontWeight:500, marginBottom:6 }}>Conecta tus tiendas</div>
             <div style={{ fontSize:13, color:'#6B7280', marginBottom:18 }}>
               Shopify, WooCommerce, Jumpseller y ML Flex se sincronizan automáticamente
@@ -241,8 +238,8 @@ export default async function DashboardPage() {
               <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
                 {[
                   { href:'/pedidos/nuevo',          label:'+ Nuevo pedido',            bg:'#2563EB', color:'white',    border:'none' },
-                  { href:'/pedidos/carga-masiva',    label:'⬆ Carga masiva Excel',     bg:'#0B1628', color:'white',    border:'none' },
-                  { href:'/recepciones?historial=1', label:'📋 Ver historial completo', bg:'white',   color:'#374151', border:'1px solid #E2E8F0' },
+                  { href:'/pedidos/carga-masiva',    label:'Carga masiva Excel',     bg:'#0B1628', color:'white',    border:'none' },
+                  { href:'/recepciones?historial=1', label:'Ver historial completo', bg:'white',   color:'#374151', border:'1px solid #E2E8F0' },
                 ].map(a => (
                   <Link key={a.href} href={a.href}
                     style={{ padding:'9px 14px', background:a.bg, color:a.color, borderRadius:8, fontSize:13, fontWeight:500, textDecoration:'none', textAlign:'center', border:a.border }}>
