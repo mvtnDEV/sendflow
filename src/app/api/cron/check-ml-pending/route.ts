@@ -6,33 +6,7 @@ import { Prisma } from "@prisma/client";
 import { checkMLShipmentStatus } from "@/lib/integrations/mercadolibre-status";
 import { classifyFlex, closeFlexNotDelivered } from "@/lib/services/flex-close.service";
 import { notifyWebhooks } from "@/lib/services/webhook.service";
-
-// ── Tiendas en las que los "no entregado" genéricos (ausente, dirección, etc.) no se
-// marcan INCIDENT aquí. OJO: Flex CANCELADO o REPROGRAMADO sí se cierra en TODAS
-// las tiendas (regla del negocio, 28-09-2026) — ver closeFlexNotDelivered.
-const TIENDAS_SIN_CIERRE_GENERICO = new Set([
-  "cmpk7nslz0006r5e73du6f0kp", // Comercial Bess
-  "cmouw44ej0004thpecq6bct35", // Eco pañal
-  "cmouw23l60003thpe1q7f16r3", // Oasis verde
-  "cmpbfadyd00032vgl7klna40b", // Fire Master
-  "cmovurlze000018duer7sffp4", // Protec
-]);
-
-const NO_ENTREGADO_STATUSES = [
-  "not_delivered",
-  "returning",
-  "returned",
-  "lost",
-  "damaged",
-];
-const NO_ENTREGADO_SUBSTATUS = [
-  "receiver_absent",
-  "address_problem",
-  "first_attempt_failed",
-  "second_attempt_failed",
-  "out_of_delivery_hours",
-  "refused_delivery",
-];
+import { noEntregadoSegunML } from "@/lib/services/flex-regla.service";
 
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
@@ -49,7 +23,6 @@ export async function GET(req: NextRequest) {
     select: {
       id: true,
       orderNumber: true,
-      storeId: true,
       status: true,
       inTransitAt: true,
       mlShippedAt: true,
@@ -129,14 +102,7 @@ export async function GET(req: NextRequest) {
         status: `closed_incident_${flexOutcome}`,
       });
     } else {
-      const sinCierreGenerico = TIENDAS_SIN_CIERRE_GENERICO.has(order.storeId);
-
-      const esNoEntregado =
-        !sinCierreGenerico &&
-        (NO_ENTREGADO_STATUSES.includes(mlCheck.shipmentStatus ?? "") ||
-          NO_ENTREGADO_SUBSTATUS.includes(mlCheck.shipmentSubstatus ?? ""));
-
-      if (esNoEntregado) {
+      if (noEntregadoSegunML(mlCheck.shipmentStatus, mlCheck.shipmentSubstatus)) {
         await prisma.order.update({
           where: { id: order.id },
           data: {

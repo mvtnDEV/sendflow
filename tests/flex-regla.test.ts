@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   cierreSoloPorMercadoLibre,
   evidenciaSinCerrar,
+  noEntregadoSegunML,
   type PedidoFlex,
 } from "../src/lib/services/flex-regla.service";
 
@@ -102,4 +103,12 @@ test("un informe sin lista de fotos no falla", () => {
   const raro = { estado: "DELIVERED", images: "foto" as unknown as string[], evidenceNote: null };
   const r = evidenciaSinCerrar(pedido(), raro, AHORA)!;
   assert.equal("evidencePhoto1" in r.data, false);
+});
+
+test("Mercado Libre marca no entregado con los mismos estados en todas las tiendas", () => {
+  assert.equal(noEntregadoSegunML("not_delivered", null), true);
+  assert.equal(noEntregadoSegunML("shipped", "receiver_absent"), true);
+  assert.equal(noEntregadoSegunML("returning", null), true);
+  assert.equal(noEntregadoSegunML("shipped", "out_for_delivery"), false);
+  assert.equal(noEntregadoSegunML(null, null), false);
 });

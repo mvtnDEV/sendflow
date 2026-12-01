@@ -91,3 +91,24 @@ export function evidenciaSinCerrar(
 
   return Object.keys(data).length > 0 ? { data, nota } : null
 }
+
+const NO_ENTREGADO_STATUSES = ['not_delivered', 'returning', 'returned', 'lost', 'damaged']
+const NO_ENTREGADO_SUBSTATUS = [
+  'receiver_absent',
+  'address_problem',
+  'first_attempt_failed',
+  'second_attempt_failed',
+  'out_of_delivery_hours',
+  'refused_delivery',
+]
+
+/**
+ * ¿El estado de Mercado Libre indica que no se pudo entregar (ausente, dirección, etc.)?
+ * Vale igual para todas las tiendas.
+ */
+export function noEntregadoSegunML(status: string | null, substatus: string | null): boolean {
+  return (
+    NO_ENTREGADO_STATUSES.includes(status ?? '') ||
+    NO_ENTREGADO_SUBSTATUS.includes(substatus ?? '')
+  )
+}
