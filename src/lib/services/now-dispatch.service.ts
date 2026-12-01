@@ -5,10 +5,7 @@ import {
 } from "@/lib/services/enviosnow.service";
 import { batchTransitionOrders } from "@/lib/services/order-batch.service";
 import { deferAfterResponse } from "@/lib/utils/defer";
-import {
-  TIENDAS_PRESERVAN_EXTERNAL_ID,
-  vaAFret,
-} from "@/lib/config/operadores";
+import { TIENDAS_PRESERVAN_EXTERNAL_ID } from "@/lib/config/operadores";
 
 export interface ResultadoNow {
   /** Cantidad de envíos creados en Now (un pack cuenta como 1). */
@@ -17,8 +14,6 @@ export interface ResultadoNow {
   okIds: string[];
   /** Pedidos que Now rechazó o fallaron. */
   errores: { orderNumber: string; error: string }[];
-  /** Pedidos que no se mandaron porque su tienda o sub-tienda va con Fret. */
-  omitidos: number;
 }
 
 /**
@@ -30,11 +25,8 @@ export interface ResultadoNow {
  */
 export async function enviarPedidosANow(
   orderIds: string[],
-  // ignorarFret: el envío MANUAL a Now (botón del panel) manda el pedido aunque
-  // su tienda esté con Fret; el automático (recepción/Senby) sigue omitiéndolos.
-  opts: { ignorarFret?: boolean } = {},
 ): Promise<ResultadoNow> {
-  const res: ResultadoNow = { envios: 0, okIds: [], errores: [], omitidos: 0 };
+  const res: ResultadoNow = { envios: 0, okIds: [], errores: [] };
   if (orderIds.length === 0) return res;
 
   const pedidos = await prisma.order.findMany({
@@ -59,10 +51,6 @@ export async function enviarPedidosANow(
   // ── Agrupar: packs ML por shipping_id, el resto uno por uno ──
   const grupos = new Map<string, typeof pedidos>();
   for (const p of pedidos) {
-    if (!opts.ignorarFret && vaAFret(p)) {
-      res.omitidos++;
-      continue;
-    }
     const shippingId = (p.rawPayload as any)?.shipping?.id;
     const key =
       p.platform === "MERCADOLIBRE" && shippingId
@@ -122,7 +110,7 @@ export async function enviarPedidosANow(
   });
 
   console.log(
-    `[Now] Resumen: ${res.envios} envíos creados · ${res.okIds.length} pedidos OK · ${res.errores.length} errores · ${res.omitidos} omitidos (Fret)`,
+    `[Now] Resumen: ${res.envios} envíos creados · ${res.okIds.length} pedidos OK · ${res.errores.length} errores`,
   );
   return res;
 }

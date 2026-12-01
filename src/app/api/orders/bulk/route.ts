@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
         createdBy: user.id,
       });
       created++;
-      if (vaANowAutomatico({ storeId: row.storeId, subStoreName: order.subStoreName, createdAt: order.createdAt })) autoNowIds.push(order.id);
+      if (vaANowAutomatico(order)) autoNowIds.push(order.id);
     } catch (e: any) {
       errors.push(`${row.customerName}: ${e.message}`);
     }

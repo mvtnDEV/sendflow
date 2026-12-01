@@ -4,7 +4,6 @@ import {
   generateOrderNumber,
   ensureUniqueQrCode,
 } from "@/lib/utils/order-number";
-import { vaAFret } from "@/lib/config/operadores";
 import type { OrderFilters, NormalizedOrder, DashboardStats } from "@/types";
 import type { OrderStatus, Platform } from "@prisma/client";
 
@@ -70,12 +69,6 @@ interface CreateOrderInput {
   createdBy?: string;
 }
 
-// ── Tiendas que NO van a Fret automáticamente ──
-const TIENDAS_EXCLUIDAS_FRET = new Set<string>([
-  "cmpanvuns000053f2gbs46t83", // Senby → manual (Fret o Now según sub-tienda)
-  "cmpk7nslz0006r5e73du6f0kp", // Comercial Bess → Now (se envía al recepcionar)
-]);
-
 export async function createOrder(input: CreateOrderInput) {
   if (!isRegionPermitida(input.addressRegion)) {
     throw new Error(
@@ -117,169 +110,10 @@ export async function createOrder(input: CreateOrderInput) {
       },
     },
     include: {
-      store: { select: { id: true, name: true, puntoRetiroFret: true } },
+      store: { select: { id: true, name: true } },
       events: true,
     },
   });
-
-  // ── Decidir si enviar a Fret ──
-  // Desde el 24-sep-2026 todo va a Envios Now (al escanear en bodega, o
-  // automático para Senby), excepto lo que dice vaAFret (operadores.ts): las tiendas
-  // NubiPlay y Sigan Jugando (y las sub-tiendas de SUBTIENDAS_FRET) se envían a Fret al crearse.
-  const enviarAFret = vaAFret(order); // order trae storeId, subStoreName y createdAt
-
-  if (enviarAFret) {
-    try {
-      // ── Verificar si el pedido ya tiene externalId (ej: ID de Senby) ──
-      const fresh = await prisma.order.findUnique({
-        where: { id: order.id },
-        select: { externalId: true },
-      });
-      const preservarExternalId = !!fresh?.externalId;
-
-      // ── PACK GROUPING: si es ML y ya existe otra orden con el mismo ──
-      // shipping_id, no reenviar a Fret (es el mismo paquete físico).
-      const shippingId = (order.rawPayload as any)?.shipping?.id;
-
-      if (order.platform === "MERCADOLIBRE" && shippingId) {
-        const hermana = await prisma.order.findFirst({
-          where: {
-            id: { not: order.id },
-            platform: "MERCADOLIBRE",
-            rawPayload: {
-              path: ["shipping", "id"],
-              equals: Number(shippingId),
-            },
-          },
-          select: { externalId: true, orderNumber: true },
-        });
-
-        if (hermana) {
-          if (hermana.externalId?.startsWith("FR-")) {
-            if (!preservarExternalId) {
-              await prisma.order.update({
-                where: { id: order.id },
-                data: { externalId: hermana.externalId },
-              });
-            }
-            console.log(
-              "[Fret] 📦 Pack agrupado:",
-              order.orderNumber,
-              "→ mismo FR que",
-              hermana.orderNumber,
-              `(${hermana.externalId})`,
-            );
-            return order;
-          }
-          // Hermana sin FR- — no enviar, el retry-fret lo resolverá con bultos sumados
-          console.log(
-            "[Fret] 📦 Pack:",
-            order.orderNumber,
-            "— hermana",
-            hermana.orderNumber,
-            "sin FR-, esperando retry-fret",
-          );
-          return order;
-        }
-      }
-
-      const { toFretPayload, createFretOrders } =
-        await import("./fret.service");
-      const payload = toFretPayload({
-        orderNumber: order.orderNumber,
-        customerName: order.customerName,
-        customerPhone: order.customerPhone,
-        customerEmail: order.customerEmail,
-        addressStreet: order.addressStreet,
-        addressComuna: order.addressComuna,
-        addressNotes: order.addressNotes,
-        bultos: order.bultos,
-        qrCode: order.qrCode,
-        sourceId: order.sourceId,
-        platform: String(order.platform),
-        puntoRetiroFret: (order.store as any).puntoRetiroFret ?? null,
-        subStoreName: order.subStoreName,
-        rawPayload: order.rawPayload,
-      });
-
-      const guardarFR = async (orderCode: string) => {
-        if (!preservarExternalId) {
-          await prisma.order.update({
-            where: { id: order.id },
-            data: { externalId: orderCode },
-          });
-        }
-      };
-
-      const result = await createFretOrders([payload]);
-
-      if (result.ok && result.created[0]) {
-        await guardarFR(result.created[0].order_code);
-        console.log(
-          "[Fret] ✅ Pedido creado:",
-          order.orderNumber,
-          "→",
-          result.created[0].order_code,
-          preservarExternalId
-            ? `(externalId preservado: ${fresh?.externalId})`
-            : "",
-        );
-      } else if (result.duplicated[0]) {
-        await guardarFR(result.duplicated[0].order_code);
-        console.log(
-          "[Fret] Duplicado:",
-          order.orderNumber,
-          "→",
-          result.duplicated[0].order_code,
-          preservarExternalId
-            ? `(externalId preservado: ${fresh?.externalId})`
-            : "",
-        );
-      } else if (result.rejected?.[0]) {
-        console.warn(
-          "[Fret] ❌ Rechazado:",
-          order.orderNumber,
-          "| campo:",
-          result.rejected[0].field,
-          "| detalle:",
-          result.rejected[0].detail,
-        );
-      } else if (result.error) {
-        console.warn(
-          "[Fret] ⚠️ Error, reintentando en 2s:",
-          order.orderNumber,
-          result.error,
-        );
-        await new Promise((r) => setTimeout(r, 2000));
-        const retry = await createFretOrders([payload]);
-        if (retry.ok && retry.created[0]) {
-          await guardarFR(retry.created[0].order_code);
-          console.log(
-            "[Fret] ✅ Pedido creado (reintento):",
-            order.orderNumber,
-            "→",
-            retry.created[0].order_code,
-          );
-        } else if (retry.duplicated[0]) {
-          await guardarFR(retry.duplicated[0].order_code);
-          console.log(
-            "[Fret] Duplicado (reintento):",
-            order.orderNumber,
-            "→",
-            retry.duplicated[0].order_code,
-          );
-        } else {
-          console.error(
-            "[Fret] ❌ Falló después de reintento:",
-            order.orderNumber,
-            retry.error ?? retry.rejected?.[0]?.detail,
-          );
-        }
-      }
-    } catch (err) {
-      console.error("[Fret] Error enviando a Fret:", err);
-    }
-  }
 
   return order;
 }

@@ -4,7 +4,6 @@ import { getSessionUser } from "@/lib/utils/auth";
 import { prisma } from "@/lib/db/prisma";
 import {
   NOTAS_ESCANEO,
-  TIENDAS_SIN_RETIRO,
   TIENDA_RETIRO_POR_CREACION,
   puntoDeRetiro,
 } from "@/lib/config/retiros";
@@ -47,7 +46,7 @@ export async function GET(req: NextRequest) {
   const [escaneados, senby] = await Promise.all([
     prisma.order.findMany({
       where: {
-        storeId: { notIn: [...TIENDAS_SIN_RETIRO, TIENDA_RETIRO_POR_CREACION] },
+        storeId: { not: TIENDA_RETIRO_POR_CREACION },
         receivedAt: { gte: desde, lte: hasta },
         events: { some: { note: { in: NOTAS_ESCANEO } } },
       },

@@ -9,11 +9,6 @@ import { refreshMLToken } from "@/lib/integrations/mercadolibre";
 import { claveCuentaML, integracionMLDelPedido } from "@/lib/integrations/ml-cuenta";
 import { classifyFlex, closeFlexNotDelivered, FLEX_RECHECK_WHERE } from "@/lib/services/flex-close.service";
 
-// ── Desde el 24-sep-2026 ninguna tienda nueva va a Fret. ──
-// Los pedidos viejos que tienen FR- se siguen notificando a Fret
-// por la condición externalId?.startsWith("FR-").
-const TIENDAS_FRET = new Set<string>([]);
-
 const tokenCache = new Map<string, string>();
 
 // Un token por CUENTA de ML (no por tienda): una tienda puede tener varias cuentas y cada
@@ -192,28 +187,6 @@ export async function GET(req: Request) {
             },
           },
         });
-
-        if (
-          TIENDAS_FRET.has(order.storeId) ||
-          order.externalId?.startsWith("FR-")
-        ) {
-          try {
-            const { notificarEntregaAFret } =
-              await import("@/lib/services/fret.service");
-            await notificarEntregaAFret({
-              referencia: order.orderNumber.replace("#", ""),
-              shipmentId: String(shippingId),
-              fecha: deliveredDate,
-            });
-            console.log("[ML cron] ✅ Notificado a Fret:", order.orderNumber);
-          } catch (err) {
-            console.error(
-              "[ML cron] Error notificando a Fret:",
-              order.orderNumber,
-              err,
-            );
-          }
-        }
 
         try {
           const { notifyWebhooks } =

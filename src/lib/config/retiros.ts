@@ -2,7 +2,7 @@
 // Retiros: viajes a buscar los pedidos de las tiendas (se cobran por retiro).
 // Un retiro = un punto de retiro distinto en un mismo día.
 // ─────────────────────────────────────────────────────────────────────────────
-import { SENBY_STORE_ID, TIENDAS_FRET_ACTIVAS } from "./operadores";
+import { SENBY_STORE_ID } from "./operadores";
 
 /**
  * Tiendas que comparten el mismo punto de retiro: se retiran en un solo viaje,
@@ -24,9 +24,6 @@ export const NOTAS_ESCANEO = [
 
 /** Senby no se escanea (se recepciona solo al crearse): su retiro es el día en que entran sus pedidos. */
 export const TIENDA_RETIRO_POR_CREACION = SENBY_STORE_ID;
-
-/** Fret retira por su cuenta: esas tiendas no generan retiro propio. */
-export const TIENDAS_SIN_RETIRO = new Set<string>(TIENDAS_FRET_ACTIVAS);
 
 function normalizar(t: string): string {
   return t

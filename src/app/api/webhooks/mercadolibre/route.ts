@@ -13,11 +13,6 @@ import {
   quitarOrdenDelPack,
 } from "@/lib/services/ml-pack.service";
 
-// ── Desde el 24-sep-2026 ninguna tienda nueva va a Fret. ──
-// Los pedidos viejos que tienen FR- se siguen notificando a Fret
-// por la condición externalId?.startsWith("FR-").
-const TIENDAS_FRET = new Set<string>([]);
-
 async function getToken(integration: {
   id: string;
   apiKeyEnc: string;
@@ -86,7 +81,7 @@ export async function POST(req: NextRequest) {
       id: true,
       storeId: true,
       apiKeyEnc: true,
-      store: { select: { name: true, puntoRetiroFret: true } },
+      store: { select: { name: true } },
     },
   });
 
@@ -208,31 +203,6 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        if (
-          TIENDAS_FRET.has(existing.storeId) ||
-          existing.externalId?.startsWith("FR-")
-        ) {
-          try {
-            const { notificarEntregaAFret } =
-              await import("@/lib/services/fret.service");
-            await notificarEntregaAFret({
-              referencia: existing.orderNumber.replace("#", ""),
-              shipmentId: shippingId ? String(shippingId) : null,
-              fecha: deliveredDate,
-            });
-            console.log(
-              "[ML webhook] ✅ Notificado a Fret:",
-              existing.orderNumber,
-            );
-          } catch (err) {
-            console.error(
-              "[ML webhook] Error notificando a Fret:",
-              existing.orderNumber,
-              err,
-            );
-          }
-        }
-
         try {
           const { notifyWebhooks } =
             await import("@/lib/services/webhook.service");
@@ -270,15 +240,7 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      const esTiendaFret =
-        TIENDAS_FRET.has(existing.storeId) ||
-        existing.externalId?.startsWith("FR-");
-      console.log(
-        "[ML webhook]",
-        esTiendaFret ? "Tienda Fret" : "Tienda Now",
-        "· solo escaneo registrado (Flex no delivered):",
-        orderId,
-      );
+      console.log("[ML webhook] Solo escaneo registrado (Flex no delivered):", orderId);
       return NextResponse.json({ ok: true, updated: true });
     }
 

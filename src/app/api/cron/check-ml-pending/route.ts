@@ -7,10 +7,10 @@ import { checkMLShipmentStatus } from "@/lib/integrations/mercadolibre-status";
 import { classifyFlex, closeFlexNotDelivered } from "@/lib/services/flex-close.service";
 import { notifyWebhooks } from "@/lib/services/webhook.service";
 
-// ── Tiendas que eran de Fret: los "no entregado" genéricos (ausente, dirección, etc.)
-// no se marcan INCIDENT aquí. OJO: Flex CANCELADO o REPROGRAMADO sí se cierra en TODAS
+// ── Tiendas en las que los "no entregado" genéricos (ausente, dirección, etc.) no se
+// marcan INCIDENT aquí. OJO: Flex CANCELADO o REPROGRAMADO sí se cierra en TODAS
 // las tiendas (regla del negocio, 28-09-2026) — ver closeFlexNotDelivered.
-const TIENDAS_FRET = new Set([
+const TIENDAS_SIN_CIERRE_GENERICO = new Set([
   "cmpk7nslz0006r5e73du6f0kp", // Comercial Bess
   "cmouw44ej0004thpecq6bct35", // Eco pañal
   "cmouw23l60003thpe1q7f16r3", // Oasis verde
@@ -129,10 +129,10 @@ export async function GET(req: NextRequest) {
         status: `closed_incident_${flexOutcome}`,
       });
     } else {
-      const esTiendaFret = TIENDAS_FRET.has(order.storeId);
+      const sinCierreGenerico = TIENDAS_SIN_CIERRE_GENERICO.has(order.storeId);
 
       const esNoEntregado =
-        !esTiendaFret &&
+        !sinCierreGenerico &&
         (NO_ENTREGADO_STATUSES.includes(mlCheck.shipmentStatus ?? "") ||
           NO_ENTREGADO_SUBSTATUS.includes(mlCheck.shipmentSubstatus ?? ""));
 
