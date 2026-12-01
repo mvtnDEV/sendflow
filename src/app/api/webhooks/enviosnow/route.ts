@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { idsPorShippingId } from "@/lib/db/ml-shipping";
 import { Prisma } from "@prisma/client";
 import { estadoDesdeNow } from "@/lib/integrations/enviosnow-estados";
+import { pedidosDeEntrega } from "@/lib/services/enviosnow-match.service";
 import { checkMLShipmentStatus } from "@/lib/integrations/mercadolibre-status";
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -62,26 +63,26 @@ export async function POST(req: NextRequest) {
       }
 
       const extId = String(externalId ?? nowId);
-      const orConditions: any[] = [];
-      if (externalId) {
-        orConditions.push({ externalId: String(externalId) });
-        orConditions.push({ orderNumber: String(externalId) });
-        orConditions.push({ orderNumber: `#${externalId}` });
-      }
-      if (nowId) orConditions.push({ externalId: nowId });
-
-      // ── findMany: un pack de ML (varias ventas) es UN solo envío en Now,
-      // así que un webhook debe actualizar TODAS las ventas del pack ──
-      const encontrados = await prisma.order.findMany({
-        where: { OR: orConditions },
-        select: {
-          id: true,
-          orderNumber: true,
-          status: true,
-          platform: true,
-          rawPayload: true,
-        },
-      });
+      // Primero por número de pedido; solo si no hay, por el ID de Now (ver enviosnow-match).
+      // Puede devolver varios: un pack de ML (varias ventas) es UN solo envío en Now,
+      // así que un webhook debe actualizar TODAS las ventas del pack
+      const encontrados = await pedidosDeEntrega(
+        { externalId: externalId ? String(externalId) : null, nowId },
+        (criterio) =>
+          prisma.order.findMany({
+            where:
+              "numeros" in criterio
+                ? { orderNumber: { in: criterio.numeros } }
+                : { externalId: criterio.externalId },
+            select: {
+              id: true,
+              orderNumber: true,
+              status: true,
+              platform: true,
+              rawPayload: true,
+            },
+          }),
+      );
 
       // Sumar hermanas del pack que no tengan el ID de Now (por si alguna quedó sin propagar)
       const ordenes = [...encontrados];

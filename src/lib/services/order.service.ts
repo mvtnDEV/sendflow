@@ -63,6 +63,8 @@ interface CreateOrderInput {
   bultos: number;
   weightKg?: number;
   sourceId?: string;
+  /** ID del cliente (API): se guarda al crear para que el índice único frene duplicados. */
+  externalId?: string;
   subStoreName?: string;
   rawPayload?: Record<string, unknown>;
   createdBy?: string;
@@ -93,6 +95,7 @@ export async function createOrder(input: CreateOrderInput) {
       integrationId: input.integrationId,
       platform: input.platform,
       sourceId: input.sourceId,
+      externalId: input.externalId,
       subStoreName: input.subStoreName,
       customerName: input.customerName,
       customerPhone: input.customerPhone,

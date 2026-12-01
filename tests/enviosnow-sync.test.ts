@@ -13,6 +13,7 @@ const pedido = (n: number) => ({
   storeId: "senby",
   orderNumber: `#10000${n}`,
   externalId: `uuid${n}`,
+  status: "IN_TRANSIT",
 });
 
 /** Dobles en memoria de la base, de Now y del aviso a la tienda. */
@@ -25,7 +26,7 @@ function entorno(entregas: Record<string, EntregaNow | null | Error>, yaCambiado
       if (e instanceof Error) throw e;
       return e ?? null;
     },
-    cambiarSiEnCamino: async (p, cambio) => {
+    cambiarEstado: async (p, cambio) => {
       if (yaCambiados.includes(p.id)) return false;
       cambios.push({ id: p.id, cambio });
       return true;
@@ -142,4 +143,23 @@ test("limpia los textos internos que ya quedaron guardados", () => {
   assert.equal(limpiarNotaEvidencia("Sincronizado desde Envios Now"), null);
   assert.equal(limpiarNotaEvidencia("Dejado en conserjería"), "Dejado en conserjería");
   assert.equal(limpiarNotaEvidencia(null), null);
+});
+
+test("un no entregado que Now termina entregando pasa a entregado y se avisa", async () => {
+  const { deps, avisos } = entorno({ id1: { status: "delivered" } });
+
+  await sincronizarConNow([{ ...pedido(1), status: "INCIDENT" }], deps);
+
+  assert.deepEqual(avisos, [{ ids: ["id1"], estado: "DELIVERED", previos: ["INCIDENT"] }]);
+});
+
+test("un no entregado solo puede cambiar a entregado", async () => {
+  const { deps, cambios } = entorno({
+    id1: { status: "no entregado" },
+    id2: { status: "cancelled" },
+  });
+
+  await sincronizarConNow([1, 2].map((n) => ({ ...pedido(n), status: "INCIDENT" })), deps);
+
+  assert.deepEqual(cambios, []);
 });

@@ -6,7 +6,8 @@ import { prisma } from "@/lib/db/prisma";
 import { verifyApiKey } from "@/lib/utils/api-auth";
 import { createOrder } from "@/lib/services/order.service";
 import { despachoAutomaticoNow } from "@/lib/services/now-dispatch.service";
-import { vaANowAutomatico } from "@/lib/config/operadores";
+import { idDeCliente, registrarPedidoApi } from "@/lib/services/pedido-api.service";
+import { TIENDAS_PRESERVAN_EXTERNAL_ID, vaANowAutomatico } from "@/lib/config/operadores";
 
 const ENVIAME_STORE_ID = "cmovuegdk000051ctcljm2ort";
 
@@ -100,10 +101,6 @@ export async function POST(req: NextRequest) {
     );
   if (!resolvedRegion) resolvedRegion = "Región Metropolitana";
 
-  // ── Senby pide que su externalId llegue como externalId en Moovex ──
-  // sourceId queda null — el ID de Senby va directo a externalId
-  const resolvedExternalId = externalId || notes || undefined;
-
   let resolvedStoreId = storeId || apiKey.storeId || ENVIAME_STORE_ID;
   if (!resolvedStoreId) {
     const firstStore = await prisma.store.findFirst({
@@ -118,74 +115,100 @@ export async function POST(req: NextRequest) {
     resolvedStoreId = firstStore.id;
   }
 
-  try {
-    const order = await createOrder({
-      storeId: resolvedStoreId,
-      platform: "MANUAL",
-      customerName,
-      customerPhone,
-      customerEmail,
-      addressStreet: resolvedStreet,
-      addressComuna: resolvedComuna,
-      addressRegion: resolvedRegion,
-      addressNotes: addressNotes || undefined,
-      bultos: bultos ?? 1,
-      sourceId: undefined, // ← siempre null para Senby
-      // CAMBIO y RETIRO están reservados al formulario de SendFlow: definen
-      // tarifa fija en Facturación y no se pueden fijar desde la API
-      subStoreName:
-        subStoreName && !["CAMBIO", "RETIRO"].includes(String(subStoreName).toUpperCase())
-          ? subStoreName
-          : undefined,
-      createdBy: "api",
-    });
+  // ── Senby pide que su externalId llegue como externalId en Moovex ──
+  // sourceId queda null — el ID de Senby va directo a externalId.
+  // En esas tiendas el mismo ID no se crea dos veces.
+  const sinDuplicar = TIENDAS_PRESERVAN_EXTERNAL_ID.has(resolvedStoreId);
+  const idCliente = sinDuplicar ? idDeCliente(externalId, notes) : null;
+  const resolvedExternalId = sinDuplicar ? idCliente : externalId || notes;
 
-    // ── Guardar externalId de Senby directamente en el campo externalId ──
-    // (antes del despacho automático, para que el webhook a Senby lleve su ID)
-    if (resolvedExternalId) {
-      await prisma.order.update({
-        where: { id: order.id },
-        data: { externalId: String(resolvedExternalId) },
-      });
-    }
+  const campos = {
+    id: true,
+    orderNumber: true,
+    qrCode: true,
+    status: true,
+    createdAt: true,
+    storeId: true,
+    subStoreName: true,
+  } as const;
 
-    // ── Despacho automático (Senby): RECEIVED → Now → IN_TRANSIT ──
-    let statusFinal: string = order.status;
-    if (vaANowAutomatico({ storeId: resolvedStoreId, subStoreName: order.subStoreName, createdAt: order.createdAt })) {
-      try {
-        const auto = await despachoAutomaticoNow([order.id], "auto-now");
-        const actual = await prisma.order.findUnique({
-          where: { id: order.id },
-          select: { status: true },
-        });
-        statusFinal = actual?.status ?? statusFinal;
-        if (auto.errores.length > 0) {
-          console.warn(
-            "[API v1] Now rechazó el pedido, queda RECEIVED:",
-            order.orderNumber,
-            auto.errores[0].error,
-          );
-        }
-      } catch (autoErr) {
-        // El pedido ya quedó creado: no fallar la respuesta a Senby por esto
-        console.error(
-          "[API v1] Error en despacho automático:",
+  // ── Despacho automático (Senby): RECEIVED → Now → IN_TRANSIT ──
+  const despachar = async (
+    order: { id: string; orderNumber: string; storeId: string; subStoreName: string | null; createdAt: Date },
+    reintento: boolean,
+  ) => {
+    if (!vaANowAutomatico(order)) return;
+    try {
+      const auto = await despachoAutomaticoNow([order.id], "auto-now", { reintento });
+      if (auto.errores.length > 0) {
+        console.warn(
+          "[API v1] Now rechazó el pedido, queda RECEIVED:",
           order.orderNumber,
-          autoErr,
+          auto.errores[0].error,
         );
       }
+    } catch (autoErr) {
+      // El pedido ya quedó creado: no fallar la respuesta a Senby por esto
+      console.error("[API v1] Error en despacho automático:", order.orderNumber, autoErr);
     }
+  };
+
+  try {
+    const { pedido, duplicado } = await registrarPedidoApi(idCliente, {
+      buscarActivo: (id) =>
+        prisma.order.findFirst({
+          where: { storeId: resolvedStoreId, externalId: id, status: { not: "CANCELLED" } },
+          orderBy: { createdAt: "asc" },
+          select: campos,
+        }),
+      crear: async () => {
+        const order = await createOrder({
+          storeId: resolvedStoreId,
+          platform: "MANUAL",
+          customerName,
+          customerPhone,
+          customerEmail,
+          addressStreet: resolvedStreet,
+          addressComuna: resolvedComuna,
+          addressRegion: resolvedRegion,
+          addressNotes: addressNotes || undefined,
+          bultos: bultos ?? 1,
+          sourceId: undefined, // ← siempre null para Senby
+          // Se guarda al crear (antes del despacho) para que el webhook a Senby lleve su ID
+          externalId: resolvedExternalId ? String(resolvedExternalId) : undefined,
+          // CAMBIO y RETIRO están reservados al formulario de SendFlow: definen
+          // tarifa fija en Facturación y no se pueden fijar desde la API
+          subStoreName:
+            subStoreName && !["CAMBIO", "RETIRO"].includes(String(subStoreName).toUpperCase())
+              ? subStoreName
+              : undefined,
+          createdBy: "api",
+        });
+        await despachar(order, false);
+        return order;
+      },
+      reintentarDespacho: (order) => despachar(order, true),
+    });
+
+    if (duplicado) {
+      console.log("[API v1] Pedido repetido, se devuelve el existente:", pedido.orderNumber);
+    }
+    const actual = await prisma.order.findUnique({
+      where: { id: pedido.id },
+      select: { status: true },
+    });
 
     return NextResponse.json(
       {
         ok: true,
+        duplicated: duplicado,
         data: {
-          id: order.id,
-          orderNumber: order.orderNumber,
-          qrCode: order.qrCode,
-          status: statusFinal,
+          id: pedido.id,
+          orderNumber: pedido.orderNumber,
+          qrCode: pedido.qrCode,
+          status: actual?.status ?? pedido.status,
           // ── Sin labelUrl — Senby usa sus propias etiquetas ──
-          createdAt: order.createdAt,
+          createdAt: pedido.createdAt,
         },
       },
       { status: 201 },

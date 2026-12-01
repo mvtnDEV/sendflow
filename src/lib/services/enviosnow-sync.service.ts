@@ -30,13 +30,14 @@ export interface PedidoSync {
   storeId:     string
   orderNumber: string
   externalId:  string | null
+  status:      string
 }
 
 export interface DepsSync {
   /** null si Now no conoce el pedido. */
   consultar(p: PedidoSync): Promise<EntregaNow | null>
-  /** Aplica el cambio solo si sigue IN_TRANSIT; false si otro proceso lo cambió antes. */
-  cambiarSiEnCamino(p: PedidoSync, cambio: CambioNow): Promise<boolean>
+  /** Aplica el cambio solo si sigue en p.status; false si otro proceso lo cambió antes. */
+  cambiarEstado(p: PedidoSync, cambio: CambioNow): Promise<boolean>
   avisar(
     updates: { orderId: string; storeId: string; previousStatus: string }[],
     estado: string,
@@ -103,14 +104,16 @@ export async function sincronizarConNow(
           return
         }
         const estado = estadoDesdeNow(data.status ?? data.state)
-        if (!estado || !(await deps.cambiarSiEnCamino(p, armarCambio(estado, data)))) {
+        // Un "no entregado" solo avanza si Now termina entregándolo
+        const aplica = p.status !== 'INCIDENT' || estado === 'DELIVERED'
+        if (!estado || !aplica || !(await deps.cambiarEstado(p, armarCambio(estado, data)))) {
           r.noChanges++
           return
         }
         r.updated++
         r.details.push({ orderNumber: p.orderNumber, newStatus: estado, action: 'actualizado' })
         const lista = porEstado.get(estado) ?? []
-        lista.push({ orderId: p.id, storeId: p.storeId, previousStatus: 'IN_TRANSIT' })
+        lista.push({ orderId: p.id, storeId: p.storeId, previousStatus: p.status })
         porEstado.set(estado, lista)
       } catch (err: any) {
         r.errors++

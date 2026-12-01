@@ -135,6 +135,8 @@ export async function enviarPedidosANow(
 export async function despachoAutomaticoNow(
   orderIds: string[],
   createdBy: string,
+  // reintento: incluye pedidos que ya quedaron RECEIVED porque Now no los aceptó
+  opts: { reintento?: boolean } = {},
 ) {
   if (orderIds.length === 0)
     return {
@@ -155,7 +157,7 @@ export async function despachoAutomaticoNow(
   const recibidos = recep.updated.map((o) => o.id);
 
   // 2. Enviar a Now
-  const now = await enviarPedidosANow(recibidos);
+  const now = await enviarPedidosANow(opts.reintento ? orderIds : recibidos);
 
   // 3. Poner en camino solo los que quedaron cargados en Now
   let enCamino = 0;

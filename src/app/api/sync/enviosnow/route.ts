@@ -12,6 +12,9 @@ const API_KEY  = () => process.env.ENVIOSNOW_API_KEY ?? ''
 
 export const maxDuration = 300
 
+// Los "no entregado" se siguen revisando estos días por si Now termina entregándolos
+const DIAS_REVISION_NO_ENTREGADOS = 10
+
 // Vercel Cron llama por GET con `Authorization: Bearer CRON_SECRET`.
 export async function GET(req: NextRequest) {
   return sincronizar(req)
@@ -39,18 +42,23 @@ async function sincronizar(req: NextRequest) {
       return NextResponse.json({ ok: false, error: 'No autorizado' }, { status: 401 })
     }
   }
-  // Obtener todos los pedidos IN_TRANSIT con externalId
+  // Pedidos en camino, y los "no entregado" recientes
+  const desde = new Date(Date.now() - DIAS_REVISION_NO_ENTREGADOS * 24 * 60 * 60 * 1000)
   const orders = await prisma.order.findMany({
     where: {
-      status:     'IN_TRANSIT',
       externalId: { not: null },
+      OR: [
+        { status: 'IN_TRANSIT' },
+        { status: 'INCIDENT', inTransitAt: { gte: desde } },
+      ],
     },
-    select:  { id: true, storeId: true, orderNumber: true, externalId: true, platform: true },
-    orderBy: { inTransitAt: 'desc' }, // lo más reciente primero, por si se acaba el tiempo
+    select:  { id: true, storeId: true, orderNumber: true, externalId: true, platform: true, status: true },
+    // En camino primero y lo más reciente antes, por si se acaba el tiempo
+    orderBy: [{ status: 'asc' }, { inTransitAt: 'desc' }],
   })
   const flex = new Set(orders.filter(o => o.platform === 'MERCADOLIBRE').map(o => o.id))
 
-  console.log(`[Sync Now] ${orders.length} pedidos IN_TRANSIT a verificar`)
+  console.log(`[Sync Now] ${orders.length} pedidos a verificar`)
 
   const results = await sincronizarConNow(orders, {
     // Por externalId en Now (orderNumber sin #); si no está, por ID interno de Now
@@ -58,7 +66,7 @@ async function sincronizar(req: NextRequest) {
       (await pedirEntrega(`externalId/${encodeURIComponent(p.orderNumber.replace('#', ''))}`)) ??
       pedirEntrega(encodeURIComponent(p.externalId ?? '')),
 
-    cambiarSiEnCamino: async (p, { nota, status, ...datos }) => {
+    cambiarEstado: async (p, { nota, status, ...datos }) => {
       // Flex: igual que el webhook de Now, no se cierra hasta que ML confirme la entrega
       if (flex.has(p.id) && (status === 'DELIVERED' || status === 'INCIDENT')) {
         const ml = await checkMLShipmentStatus(p.id)
@@ -66,7 +74,7 @@ async function sincronizar(req: NextRequest) {
       }
       return prisma.$transaction(async tx => {
         const { count } = await tx.order.updateMany({
-          where: { id: p.id, status: 'IN_TRANSIT' },
+          where: { id: p.id, status: p.status as any },
           data:  { ...datos, status: status as any },
         })
         if (count === 0) return false

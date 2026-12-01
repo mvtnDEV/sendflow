@@ -13,7 +13,7 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
     "type-check": "tsc --noEmit",
-    "test": "tsx --test tests/enviosnow-sync.test.ts tests/webhook-reconcile.test.ts"
+    "test": "tsx --test tests/enviosnow-sync.test.ts tests/webhook-reconcile.test.ts tests/enviosnow-match.test.ts tests/pedido-api.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.14.0",
