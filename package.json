@@ -12,7 +12,8 @@
     "db:migrate:prod": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "tsx --test tests/enviosnow-sync.test.ts tests/webhook-reconcile.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.14.0",

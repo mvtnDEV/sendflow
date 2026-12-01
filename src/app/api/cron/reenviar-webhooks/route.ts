@@ -1,0 +1,91 @@
+export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store'
+export const maxDuration = 300
+
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/db/prisma'
+import { SENBY_STORE_ID } from '@/lib/config/operadores'
+import { notifyWebhooksBatch } from '@/lib/services/webhook.service'
+import { ESTADOS_AVISABLES, pendientesDeAviso } from '@/lib/services/webhook-reconcile.service'
+import { getSessionUser } from '@/lib/utils/auth'
+
+const DIA          = 24 * 60 * 60 * 1000
+const DIAS_DEFECTO = 3
+// Margen para no chocar con un aviso que todavía está en curso
+const GRACIA_MS    = 5 * 60 * 1000
+// Se envía por tandas y no se empieza otra pasado este tiempo: así cabe en maxDuration
+// aun si Senby no responde (una tanda tarda como máximo unos 110 s)
+const TANDA          = 30
+const PRESUPUESTO_MS = 150 * 1000
+
+/**
+ * GET /api/cron/reenviar-webhooks — cada 5 minutos (ver vercel.json).
+ *
+ * Envía a Senby el estado actual de los pedidos que nunca lo confirmaron, incluido
+ * el "en camino" que salió demasiado pronto tras crear el pedido.
+ *   ?dias=3     antigüedad máxima del último cambio (1 a 60)
+ *   ?dryRun=1   solo lista los pendientes, sin enviar
+ * Desde el navegador (SUPER_ADMIN) solo lista; para enviar hay que agregar ?enviar=1.
+ */
+export async function GET(req: NextRequest) {
+  const secret = process.env.CRON_SECRET
+  const esCron = !!secret && req.headers.get('authorization') === `Bearer ${secret}`
+
+  if (!esCron) {
+    const user = await getSessionUser()
+    if (!user || user.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ ok: false, error: 'No autorizado' }, { status: 401 })
+    }
+  }
+
+  const params = req.nextUrl.searchParams
+  const dias   = Math.min(Math.max(Number(params.get('dias')) || DIAS_DEFECTO, 1), 60)
+  const dryRun = esCron ? params.get('dryRun') === '1' : params.get('enviar') !== '1'
+  const ahora  = Date.now()
+
+  const orders = await prisma.order.findMany({
+    where: {
+      storeId:   SENBY_STORE_ID,
+      status:    { in: [...ESTADOS_AVISABLES] },
+      updatedAt: { gte: new Date(ahora - dias * DIA), lte: new Date(ahora - GRACIA_MS) },
+    },
+    select: {
+      id: true, storeId: true, status: true, orderNumber: true, createdAt: true,
+      events: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdBy: true } },
+    },
+    orderBy: { updatedAt: 'asc' },
+  })
+
+  const avisos = await prisma.webhookEvent.findMany({
+    where:  { orderId: { in: orders.map(o => o.id) }, success: true },
+    select: { orderId: true, success: true, createdAt: true, payload: true },
+  })
+
+  const pendientes = pendientesDeAviso(
+    orders.map(o => ({ ...o, ultimoCambioPor: o.events[0]?.createdBy ?? null })),
+    avisos,
+  )
+  const porEstado: Record<string, number> = {}
+  for (const p of pendientes) porEstado[p.status] = (porEstado[p.status] ?? 0) + 1
+
+  if (dryRun) {
+    const numeros = new Map(orders.map(o => [o.id, o.orderNumber]))
+    return NextResponse.json({
+      ok: true, dryRun, dias, revisados: orders.length, pendientes: pendientes.length, porEstado,
+      pedidos: pendientes.slice(0, 500).map(p => `${numeros.get(p.orderId)} ${p.status}`),
+    })
+  }
+
+  let enviados = 0
+  while (enviados < pendientes.length && Date.now() - ahora < PRESUPUESTO_MS) {
+    const tanda = pendientes.slice(enviados, enviados + TANDA)
+    for (const estado of Array.from(new Set(tanda.map(p => p.status)))) {
+      await notifyWebhooksBatch(tanda.filter(p => p.status === estado), estado)
+    }
+    enviados += tanda.length
+  }
+
+  const resumen = { dias, revisados: orders.length, pendientes: pendientes.length, porEstado, enviadosEnEstaCorrida: enviados }
+  console.log('[Reenvio webhooks]', JSON.stringify(resumen))
+  return NextResponse.json({ ok: true, ...resumen })
+}

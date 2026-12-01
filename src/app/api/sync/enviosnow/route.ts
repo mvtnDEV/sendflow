@@ -1,7 +1,10 @@
 export const dynamic = 'force-dynamic'
+export const fetchCache = 'force-no-store' // nunca usar la caché de datos de Next con APIs externas
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db/prisma'
-import { estadoDesdeNow } from '@/lib/integrations/enviosnow-estados'
+import { checkMLShipmentStatus } from '@/lib/integrations/mercadolibre-status'
+import { sincronizarConNow, type EntregaNow } from '@/lib/services/enviosnow-sync.service'
+import { notifyWebhooksBatch } from '@/lib/services/webhook.service'
 import { getSessionUser } from '@/lib/utils/auth'
 
 const API_BASE = 'https://api.enviosnow.cl/api/v1'
@@ -16,6 +19,14 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   return sincronizar(req)
+}
+
+async function pedirEntrega(ruta: string): Promise<EntregaNow | null> {
+  const res = await fetch(`${API_BASE}/delivery/${ruta}`, {
+    headers: { 'X-API-Key': API_KEY() },
+    signal:  AbortSignal.timeout(10_000),
+  })
+  return res.ok ? res.json() : null
 }
 
 async function sincronizar(req: NextRequest) {
@@ -34,104 +45,41 @@ async function sincronizar(req: NextRequest) {
       status:     'IN_TRANSIT',
       externalId: { not: null },
     },
-    select: {
-      id:          true,
-      orderNumber: true,
-      externalId:  true,
-      customerName:true,
-    },
+    select:  { id: true, storeId: true, orderNumber: true, externalId: true, platform: true },
+    orderBy: { inTransitAt: 'desc' }, // lo más reciente primero, por si se acaba el tiempo
   })
+  const flex = new Set(orders.filter(o => o.platform === 'MERCADOLIBRE').map(o => o.id))
 
   console.log(`[Sync Now] ${orders.length} pedidos IN_TRANSIT a verificar`)
 
-  const results = {
-    total:     orders.length,
-    updated:   0,
-    noChanges: 0,
-    errors:    0,
-    details:   [] as any[],
-  }
+  const results = await sincronizarConNow(orders, {
+    // Por externalId en Now (orderNumber sin #); si no está, por ID interno de Now
+    consultar: async p =>
+      (await pedirEntrega(`externalId/${encodeURIComponent(p.orderNumber.replace('#', ''))}`)) ??
+      pedirEntrega(encodeURIComponent(p.externalId ?? '')),
 
-  for (const order of orders) {
-    try {
-      // Consultar estado en Now por externalId (orderNumber sin #)
-      const externalId = order.orderNumber.replace('#', '')
-      const res = await fetch(`${API_BASE}/delivery/externalId/${encodeURIComponent(externalId)}`, {
-        headers: { 'X-API-Key': API_KEY() },
-      })
-
-      if (!res.ok) {
-        // Intentar por ID interno de Now
-        const res2 = await fetch(`${API_BASE}/delivery/${order.externalId}`, {
-          headers: { 'X-API-Key': API_KEY() },
-        })
-        if (!res2.ok) {
-          results.errors++
-          results.details.push({ orderNumber: order.orderNumber, error: 'No encontrado en Now' })
-          continue
-        }
-        const data2 = await res2.json()
-        await processDelivery(order, data2, results)
-        continue
+    cambiarSiEnCamino: async (p, { nota, status, ...datos }) => {
+      // Flex: igual que el webhook de Now, no se cierra hasta que ML confirme la entrega
+      if (flex.has(p.id) && (status === 'DELIVERED' || status === 'INCIDENT')) {
+        const ml = await checkMLShipmentStatus(p.id)
+        if (!ml?.isDelivered) return false
       }
+      return prisma.$transaction(async tx => {
+        const { count } = await tx.order.updateMany({
+          where: { id: p.id, status: 'IN_TRANSIT' },
+          data:  { ...datos, status: status as any },
+        })
+        if (count === 0) return false
+        await tx.orderEvent.create({
+          data: { orderId: p.id, status: status as any, note: nota, createdBy: 'enviosnow-sync' },
+        })
+        return true
+      })
+    },
 
-      const data = await res.json()
-      await processDelivery(order, data, results)
-
-    } catch (err: any) {
-      results.errors++
-      results.details.push({ orderNumber: order.orderNumber, error: err.message })
-    }
-  }
+    avisar: (updates, estado) => notifyWebhooksBatch(updates, estado),
+  })
 
   console.log('[Sync Now] Resultados:', JSON.stringify(results))
   return NextResponse.json({ ok: true, results })
-}
-
-async function processDelivery(order: any, data: any, results: any) {
-  const nowStatus = data.status ?? data.state ?? null
-  if (!nowStatus) {
-    results.noChanges++
-    return
-  }
-
-  const newStatus = estadoDesdeNow(nowStatus)
-  if (!newStatus) {
-    results.noChanges++
-    results.details.push({ orderNumber: order.orderNumber, nowStatus, action: 'sin_cambio' })
-    return
-  }
-
-  const now    = new Date()
-  const images = data.images ?? []
-  const note   = data.deliveryComment || 'Sincronizado desde Envios Now'
-  const receiverName = data.receiverName || null
-  const receiverRut  = data.receiverRut && data.receiverRut !== 'No da rut' ? data.receiverRut : null
-
-  await prisma.order.update({
-    where: { id: order.id },
-    data: {
-      status: newStatus as any,
-      ...(newStatus === 'DELIVERED' && { deliveredAt: now }),
-      ...(newStatus === 'INCIDENT'  && {}),
-      ...(images?.[0] && { evidencePhoto1: images[0] }),
-      ...(images?.[1] && { evidencePhoto2: images[1] }),
-      evidenceNote: [
-        note,
-        receiverName ? `Recibió: ${receiverName}` : null,
-        receiverRut  ? `RUT: ${receiverRut}`       : null,
-      ].filter(Boolean).join(' · ') || undefined,
-      events: {
-        create: {
-          status:    newStatus as any,
-          note:      `Sync Now · ${note}${receiverName ? ` · Recibió: ${receiverName}` : ''}`,
-          createdBy: 'enviosnow-sync',
-        },
-      },
-    },
-  })
-
-  results.updated++
-  results.details.push({ orderNumber: order.orderNumber, nowStatus, newStatus, action: 'actualizado' })
-  console.log(`[Sync Now] ${order.orderNumber} → ${newStatus}`)
 }

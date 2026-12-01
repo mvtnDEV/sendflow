@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { prisma } from '@/lib/db/prisma'
+import { limpiarNotaEvidencia } from './enviosnow-sync.service'
 import { syncShopifyStatus, syncShopifyStatusBatch } from '@/lib/integrations/shopify/fulfillment'
 
 function signPayload(payload: string, secret: string): string {
@@ -71,7 +72,7 @@ function buildPayloadFromOrder(order: OrderForPayload, event: string, previousSt
       inTransitAt:    order.inTransitAt,
       deliveredAt:    order.deliveredAt,
       evidencePhoto:  order.evidencePhoto1,
-      evidenceNote:   order.evidenceNote,
+      evidenceNote:   limpiarNotaEvidencia(order.evidenceNote),
       receptorName:   (order as any).receptorName ?? extraerReceptor(order.evidenceNote),
       receptorRut:    (order as any).receptorRut  ?? extraerRut(order.evidenceNote),
       incidentReason: (order as any).incidentReason ?? null,
