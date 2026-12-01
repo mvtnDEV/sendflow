@@ -6,7 +6,11 @@ import { prisma } from "@/lib/db/prisma";
 import { verifyApiKey } from "@/lib/utils/api-auth";
 import { createOrder } from "@/lib/services/order.service";
 import { despachoAutomaticoNow } from "@/lib/services/now-dispatch.service";
-import { idDeCliente, registrarPedidoApi } from "@/lib/services/pedido-api.service";
+import {
+  idDeCliente,
+  registrarPedidoApi,
+  tiendaDeLaSolicitud,
+} from "@/lib/services/pedido-api.service";
 import { TIENDAS_PRESERVAN_EXTERNAL_ID, vaANowAutomatico } from "@/lib/config/operadores";
 
 const ENVIAME_STORE_ID = "cmovuegdk000051ctcljm2ort";
@@ -101,7 +105,14 @@ export async function POST(req: NextRequest) {
     );
   if (!resolvedRegion) resolvedRegion = "Región Metropolitana";
 
-  let resolvedStoreId = storeId || apiKey.storeId || ENVIAME_STORE_ID;
+  const tienda = tiendaDeLaSolicitud(apiKey.storeId, storeId);
+  if (!tienda.permitida)
+    return NextResponse.json(
+      { ok: false, error: "La API Key no tiene acceso a esa tienda" },
+      { status: 403 },
+    );
+
+  let resolvedStoreId = tienda.storeId || ENVIAME_STORE_ID;
   if (!resolvedStoreId) {
     const firstStore = await prisma.store.findFirst({
       where: { isActive: true },

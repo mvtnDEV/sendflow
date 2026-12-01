@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   idDeCliente,
   registrarPedidoApi,
+  tiendaDeLaSolicitud,
   type DepsPedidoApi,
   type PedidoRegistrado,
 } from "../src/lib/services/pedido-api.service";
@@ -107,4 +108,15 @@ test("el ID sale de externalId, o de notes solo si parece un identificador", () 
   assert.equal(idDeCliente(undefined, "Dejar en conserjería"), null);
   assert.equal(idDeCliente(undefined, "casa"), null);
   assert.equal(idDeCliente("", undefined), null);
+});
+
+test("una API key de una tienda no puede operar sobre otra", () => {
+  assert.equal(tiendaDeLaSolicitud("tiendaA", "tiendaB").permitida, false);
+});
+
+test("la tienda sale de la key; si la key no tiene, del cuerpo", () => {
+  assert.deepEqual(tiendaDeLaSolicitud("tiendaA", undefined), { permitida: true, storeId: "tiendaA" });
+  assert.deepEqual(tiendaDeLaSolicitud("tiendaA", "tiendaA"), { permitida: true, storeId: "tiendaA" });
+  assert.deepEqual(tiendaDeLaSolicitud(null, "tiendaB"), { permitida: true, storeId: "tiendaB" });
+  assert.deepEqual(tiendaDeLaSolicitud(null, undefined), { permitida: true, storeId: null });
 });

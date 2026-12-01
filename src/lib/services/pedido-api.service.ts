@@ -56,3 +56,16 @@ export function idDeCliente(externalId: unknown, notes: unknown): string | null 
   const nota = typeof notes === 'string' ? notes.trim() : ''
   return /^(?=.*\d)[A-Za-z0-9_-]{8,}$/.test(nota) ? nota : null
 }
+
+/**
+ * La tienda de la API key manda: el cuerpo no puede apuntar a otra (si no, una key podría
+ * crear pedidos ajenos o recibir los datos de un pedido existente de otra tienda).
+ */
+export function tiendaDeLaSolicitud(
+  tiendaKey: string | null,
+  tiendaCuerpo: unknown,
+): { permitida: boolean; storeId: string | null } {
+  const pedida = typeof tiendaCuerpo === 'string' && tiendaCuerpo ? tiendaCuerpo : null
+  if (tiendaKey && pedida && pedida !== tiendaKey) return { permitida: false, storeId: null }
+  return { permitida: true, storeId: tiendaKey ?? pedida }
+}
