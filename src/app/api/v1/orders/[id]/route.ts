@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db/prisma'
 import { verifyApiKey } from '@/lib/utils/api-auth'
 import { updateOrderStatus } from '@/lib/services/order.service'
+import { cierreSoloPorMercadoLibre, MENSAJE_SOLO_ML } from '@/lib/services/flex-regla.service'
 import type { OrderStatus } from '@prisma/client'
 
 const VALID_STATUSES = ['RECEIVED', 'IN_TRANSIT', 'DELIVERED', 'INCIDENT', 'CANCELLED']
@@ -69,6 +70,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!order) return NextResponse.json({ ok: false, error: 'Pedido no encontrado' }, { status: 404 })
   if (apiKey.storeId && order.storeId !== apiKey.storeId) {
     return NextResponse.json({ ok: false, error: 'Sin acceso a este pedido' }, { status: 403 })
+  }
+
+  if (cierreSoloPorMercadoLibre(order.platform, body.status)) {
+    return NextResponse.json({ ok: false, error: MENSAJE_SOLO_ML }, { status: 409 })
   }
 
   const updated = await updateOrderStatus(params.id, body.status as OrderStatus, body.note, 'api')

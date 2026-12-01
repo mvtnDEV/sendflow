@@ -3,6 +3,7 @@ export const fetchCache = "force-no-store"; // nunca usar la caché de datos de 
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db/prisma'
 import { audit } from '@/lib/services/audit.service'
+import { cierreSoloPorMercadoLibre, MENSAJE_SOLO_ML } from '@/lib/services/flex-regla.service'
 
 interface DriverPayload {
   id:      string
@@ -77,8 +78,11 @@ export async function PATCH(req: NextRequest) {
 
   const previous = await prisma.order.findUnique({
     where:  { id: orderId },
-    select: { status: true },
+    select: { status: true, platform: true },
   })
+  if (previous && cierreSoloPorMercadoLibre(previous.platform, status)) {
+    return NextResponse.json({ ok: false, error: MENSAJE_SOLO_ML }, { status: 409 })
+  }
   const previousStatus = previous?.status ?? 'PENDING'
 
   const now   = new Date()

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse }      from 'next/server'
 import { getSessionUser, canAccessStore } from '@/lib/utils/auth'
 import { updateOrderStatus }              from '@/lib/services/order.service'
+import { cierreSoloPorMercadoLibre, MENSAJE_SOLO_ML } from '@/lib/services/flex-regla.service'
 import { prisma }                         from '@/lib/db/prisma'
 import { createClient }                   from '@supabase/supabase-js'
 import type { OrderStatus }               from '@prisma/client'
@@ -44,11 +45,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   const order = await prisma.order.findUnique({
     where:  { id: params.id },
-    select: { storeId: true },
+    select: { storeId: true, platform: true },
   })
   if (!order) return NextResponse.json({ ok:false, error:'No encontrado' }, { status:404 })
   if (!canAccessStore(user, order.storeId))
     return NextResponse.json({ ok:false, error:'Sin acceso' }, { status:403 })
+
+  if (cierreSoloPorMercadoLibre(order.platform, status))
+    return NextResponse.json({ ok:false, error:MENSAJE_SOLO_ML }, { status:409 })
 
   // ── DELIVERED: guardar evidencia ANTES del webhook ──
   if (status === 'DELIVERED' && (body?.evidencePhoto1 || body?.receptorName || body?.receptorRut)) {

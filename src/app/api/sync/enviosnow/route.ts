@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store' // nunca usar la caché de datos de Next con APIs externas
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db/prisma'
-import { checkMLShipmentStatus } from '@/lib/integrations/mercadolibre-status'
+import { guardarEvidenciaFlex } from '@/lib/services/flex-evidencia.db'
 import { sincronizarConNow, type EntregaNow } from '@/lib/services/enviosnow-sync.service'
 import { notifyWebhooksBatch } from '@/lib/services/webhook.service'
 import { getSessionUser } from '@/lib/utils/auth'
@@ -52,11 +52,13 @@ async function sincronizar(req: NextRequest) {
         { status: 'INCIDENT', inTransitAt: { gte: desde } },
       ],
     },
-    select:  { id: true, storeId: true, orderNumber: true, externalId: true, platform: true, status: true },
+    select:  {
+      id: true, storeId: true, orderNumber: true, externalId: true, platform: true, status: true,
+      evidencePhoto1: true, evidenceNote: true, pendingNowEvidence: true,
+    },
     // En camino primero y lo más reciente antes, por si se acaba el tiempo
     orderBy: [{ status: 'asc' }, { inTransitAt: 'desc' }],
   })
-  const flex = new Set(orders.filter(o => o.platform === 'MERCADOLIBRE').map(o => o.id))
 
   console.log(`[Sync Now] ${orders.length} pedidos a verificar`)
 
@@ -66,12 +68,18 @@ async function sincronizar(req: NextRequest) {
       (await pedirEntrega(`externalId/${encodeURIComponent(p.orderNumber.replace('#', ''))}`)) ??
       pedirEntrega(encodeURIComponent(p.externalId ?? '')),
 
+    guardarEvidencia: (p, cambio) =>
+      guardarEvidenciaFlex(
+        p,
+        {
+          estado:       cambio.status,
+          images:       [cambio.evidencePhoto1, cambio.evidencePhoto2].filter((f): f is string => !!f),
+          evidenceNote: cambio.evidenceNote ?? null,
+        },
+        'enviosnow-sync',
+      ),
+
     cambiarEstado: async (p, { nota, status, ...datos }) => {
-      // Flex: igual que el webhook de Now, no se cierra hasta que ML confirme la entrega
-      if (flex.has(p.id) && (status === 'DELIVERED' || status === 'INCIDENT')) {
-        const ml = await checkMLShipmentStatus(p.id)
-        if (!ml?.isDelivered) return false
-      }
       return prisma.$transaction(async tx => {
         const { count } = await tx.order.updateMany({
           where: { id: p.id, status: p.status as any },

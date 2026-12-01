@@ -1,5 +1,6 @@
 import { estadoDesdeNow } from '../integrations/enviosnow-estados'
 import { mapWithConcurrency } from '../utils/concurrency'
+import { cierreSoloPorMercadoLibre } from './flex-regla.service'
 
 // ── Conciliación con Envios Now ──
 // Cierra en SendFlow lo que Now ya cerró y SIEMPRE avisa a la tienda (Senby).
@@ -31,6 +32,10 @@ export interface PedidoSync {
   orderNumber: string
   externalId:  string | null
   status:      string
+  platform:    string
+  evidencePhoto1:     string | null
+  evidenceNote:       string | null
+  pendingNowEvidence: unknown
 }
 
 export interface DepsSync {
@@ -38,6 +43,8 @@ export interface DepsSync {
   consultar(p: PedidoSync): Promise<EntregaNow | null>
   /** Aplica el cambio solo si sigue en p.status; false si otro proceso lo cambió antes. */
   cambiarEstado(p: PedidoSync, cambio: CambioNow): Promise<boolean>
+  /** Pedidos Flex: guarda lo que informa Now sin cambiar el estado. */
+  guardarEvidencia(p: PedidoSync, cambio: CambioNow): Promise<void>
   avisar(
     updates: { orderId: string; storeId: string; previousStatus: string }[],
     estado: string,
@@ -104,6 +111,12 @@ export async function sincronizarConNow(
           return
         }
         const estado = estadoDesdeNow(data.status ?? data.state)
+        // Flex: solo Mercado Libre lo cierra
+        if (estado && cierreSoloPorMercadoLibre(p.platform, estado)) {
+          await deps.guardarEvidencia(p, armarCambio(estado, data))
+          r.noChanges++
+          return
+        }
         // Un "no entregado" solo avanza si Now termina entregándolo
         const aplica = p.status !== 'INCIDENT' || estado === 'DELIVERED'
         if (!estado || !aplica || !(await deps.cambiarEstado(p, armarCambio(estado, data)))) {

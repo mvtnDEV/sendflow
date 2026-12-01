@@ -5,7 +5,8 @@ import { idsPorShippingId } from "@/lib/db/ml-shipping";
 import { Prisma } from "@prisma/client";
 import { estadoDesdeNow } from "@/lib/integrations/enviosnow-estados";
 import { pedidosDeEntrega } from "@/lib/services/enviosnow-match.service";
-import { checkMLShipmentStatus } from "@/lib/integrations/mercadolibre-status";
+import { cierreSoloPorMercadoLibre } from "@/lib/services/flex-regla.service";
+import { guardarEvidenciaFlex } from "@/lib/services/flex-evidencia.db";
 
 const STATUS_PRIORITY: Record<string, number> = {
   PENDING: 0,
@@ -80,6 +81,9 @@ export async function POST(req: NextRequest) {
               status: true,
               platform: true,
               rawPayload: true,
+              evidencePhoto1: true,
+              evidenceNote: true,
+              pendingNowEvidence: true,
             },
           }),
       );
@@ -102,6 +106,9 @@ export async function POST(req: NextRequest) {
             status: true,
             platform: true,
             rawPayload: true,
+            evidencePhoto1: true,
+            evidenceNote: true,
+            pendingNowEvidence: true,
           },
         });
         for (const h of hermanas) {
@@ -145,6 +152,20 @@ export async function POST(req: NextRequest) {
           .join(" · ") || null;
 
       for (const order of ordenes) {
+        // ── Flex: solo Mercado Libre lo cierra; lo de Now queda como evidencia ──
+        if (cierreSoloPorMercadoLibre(order.platform, newStatus)) {
+          await guardarEvidenciaFlex(
+            order,
+            { estado: newStatus, images, evidenceNote },
+            "enviosnow-webhook",
+          );
+          results.push({
+            orderNumber: order.orderNumber,
+            status: "waiting_ml_confirmation",
+          });
+          continue;
+        }
+
         const isDeliveredFromIncident =
           newStatus === "DELIVERED" && order.status === "INCIDENT";
         if (
@@ -160,44 +181,6 @@ export async function POST(req: NextRequest) {
           continue;
         }
 
-        // ── Flex: esperar que ML confirme la entrega antes de cerrar ──
-        if (
-          order.platform === "MERCADOLIBRE" &&
-          (newStatus === "DELIVERED" || newStatus === "INCIDENT")
-        ) {
-          const mlCheck = await checkMLShipmentStatus(order.id);
-          if (!mlCheck || !mlCheck.isDelivered) {
-            await prisma.order.update({
-              where: { id: order.id },
-              data: {
-                pendingNowEvidence: {
-                  images,
-                  evidenceNote,
-                  attemptedStatus: newStatus,
-                  receivedFromNowAt: now.toISOString(),
-                },
-                pendingNowCheckedAt: now,
-              },
-            });
-            console.log(
-              "[EnviosNow] ML Flex aún no confirma, esperando:",
-              order.orderNumber,
-            );
-            results.push({
-              orderNumber: order.orderNumber,
-              status: "waiting_ml_confirmation",
-              mlShipmentStatus: mlCheck?.shipmentStatus ?? null,
-            });
-            continue;
-          }
-          console.log(
-            "[EnviosNow] ML Flex confirma entrega, cerrando:",
-            order.orderNumber,
-          );
-        }
-
-        const esFlexEntregado =
-          order.platform === "MERCADOLIBRE" && newStatus === "DELIVERED";
         const previousStatus = order.status;
 
         await prisma.order.update({
@@ -219,19 +202,6 @@ export async function POST(req: NextRequest) {
             },
           },
         });
-
-        if (esFlexEntregado) {
-          const current = await prisma.order.findUnique({
-            where: { id: order.id },
-            select: { mlShippedAt: true, inTransitAt: true },
-          });
-          if (!current?.mlShippedAt) {
-            await prisma.order.update({
-              where: { id: order.id },
-              data: { mlShippedAt: current?.inTransitAt ?? now },
-            });
-          }
-        }
 
         try {
           const { notifyWebhooks } =

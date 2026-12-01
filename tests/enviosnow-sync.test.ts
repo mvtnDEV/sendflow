@@ -14,13 +14,21 @@ const pedido = (n: number) => ({
   orderNumber: `#10000${n}`,
   externalId: `uuid${n}`,
   status: "IN_TRANSIT",
+  platform: "MANUAL",
+  evidencePhoto1: null,
+  evidenceNote: null,
+  pendingNowEvidence: null,
 });
 
 /** Dobles en memoria de la base, de Now y del aviso a la tienda. */
 function entorno(entregas: Record<string, EntregaNow | null | Error>, yaCambiados: string[] = []) {
   const cambios: { id: string; cambio: CambioNow }[] = [];
   const avisos: { ids: string[]; estado: string; previos: string[] }[] = [];
+  const evidencias: { id: string; cambio: CambioNow }[] = [];
   const deps: DepsSync = {
+    guardarEvidencia: async (p, cambio) => {
+      evidencias.push({ id: p.id, cambio });
+    },
     consultar: async (p) => {
       const e = entregas[p.id];
       if (e instanceof Error) throw e;
@@ -39,7 +47,7 @@ function entorno(entregas: Record<string, EntregaNow | null | Error>, yaCambiado
       });
     },
   };
-  return { deps, cambios, avisos };
+  return { deps, cambios, avisos, evidencias };
 }
 
 test("un pedido entregado en Now se cierra y se avisa a la tienda", async () => {
@@ -163,3 +171,16 @@ test("un no entregado solo puede cambiar a entregado", async () => {
 
   assert.deepEqual(cambios, []);
 });
+
+for (const estado of ["delivered", "no entregado", "cancelled"]) {
+  test(`un pedido Flex que Now informa "${estado}" no se cierra: solo guarda evidencia`, async () => {
+    const { deps, cambios, avisos, evidencias } = entorno({ id1: { status: estado, images: ["a.jpg"] } });
+
+    const r = await sincronizarConNow([{ ...pedido(1), platform: "MERCADOLIBRE" }], deps);
+
+    assert.deepEqual(cambios, []);
+    assert.deepEqual(avisos, []);
+    assert.equal(r.updated, 0);
+    assert.equal(evidencias[0].cambio.evidencePhoto1, "a.jpg");
+  });
+}

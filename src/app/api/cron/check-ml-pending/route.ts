@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { Prisma } from "@prisma/client";
 import { checkMLShipmentStatus } from "@/lib/integrations/mercadolibre-status";
 import { classifyFlex, closeFlexNotDelivered } from "@/lib/services/flex-close.service";
+import { notifyWebhooks } from "@/lib/services/webhook.service";
 
 // ── Tiendas que eran de Fret: los "no entregado" genéricos (ausente, dirección, etc.)
 // no se marcan INCIDENT aquí. OJO: Flex CANCELADO o REPROGRAMADO sí se cierra en TODAS
@@ -49,6 +50,9 @@ export async function GET(req: NextRequest) {
       id: true,
       orderNumber: true,
       storeId: true,
+      status: true,
+      inTransitAt: true,
+      mlShippedAt: true,
       pendingNowEvidence: true,
     },
   });
@@ -84,9 +88,10 @@ export async function GET(req: NextRequest) {
         data: {
           status: "DELIVERED",
           deliveredAt: now,
+          mlShippedAt: order.mlShippedAt ?? order.inTransitAt ?? now,
           ...(pending?.images?.[0] && { evidencePhoto1: pending.images[0] }),
           ...(pending?.images?.[1] && { evidencePhoto2: pending.images[1] }),
-          evidenceNote: pending?.evidenceNote ?? null,
+          ...(pending?.evidenceNote && { evidenceNote: pending.evidenceNote }),
           pendingNowEvidence: Prisma.JsonNull,
           pendingNowCheckedAt: now,
           events: {
@@ -98,6 +103,9 @@ export async function GET(req: NextRequest) {
           },
         },
       });
+      await notifyWebhooks(order.id, "DELIVERED", order.status).catch((err) =>
+        console.error("[Cron ML] Error avisando:", order.orderNumber, err),
+      );
       console.log(
         "[Cron ML] Confirmado y cerrado como DELIVERED:",
         order.orderNumber,
@@ -144,6 +152,9 @@ export async function GET(req: NextRequest) {
             },
           },
         });
+        await notifyWebhooks(order.id, "INCIDENT", order.status).catch((err) =>
+          console.error("[Cron ML] Error avisando:", order.orderNumber, err),
+        );
         console.log(
           "[Cron ML] Cerrado como INCIDENT:",
           order.orderNumber,

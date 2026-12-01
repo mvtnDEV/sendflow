@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma }                    from '@/lib/db/prisma'
 import { createClient }              from '@supabase/supabase-js'
+import { cierreSoloPorMercadoLibre, MENSAJE_SOLO_ML } from '@/lib/services/flex-regla.service'
 
 function verifyToken(req: NextRequest) {
   const auth = req.headers.get('authorization')
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
 
   const previous = await prisma.order.findUnique({
     where:  { id: body.orderId },
-    select: { status: true },
+    select: { status: true, platform: true },
   })
   const previousStatus = previous?.status ?? 'IN_TRANSIT'
 
@@ -57,6 +58,9 @@ export async function POST(req: NextRequest) {
     uploadPhoto(body.photo1, body.orderId, 1),
     body.photo2 ? uploadPhoto(body.photo2, body.orderId, 2) : Promise.resolve(null),
   ])
+
+  // Flex: la evidencia del conductor se guarda, pero el cierre lo decide Mercado Libre
+  const soloEvidencia = !!previous && cierreSoloPorMercadoLibre(previous.platform, 'DELIVERED')
 
   const now = new Date()
   await prisma.order.update({
@@ -67,17 +71,22 @@ export async function POST(req: NextRequest) {
       evidenceNote:    body.note || null,
       evidenceTakenAt: now,
       evidenceTakenBy: driver.id,
-      status:          'DELIVERED',
-      deliveredAt:     now,
+      ...(!soloEvidencia && { status: 'DELIVERED' as const, deliveredAt: now }),
       events: {
         create: {
-          status:    'DELIVERED',
-          note:      body.note || 'Entregado con evidencia fotográfica',
+          status:    soloEvidencia ? previous!.status : 'DELIVERED',
+          note:      soloEvidencia
+            ? 'Evidencia del conductor · se espera a Mercado Libre para cerrar'
+            : body.note || 'Entregado con evidencia fotográfica',
           createdBy: driver.id,
         },
       },
     },
   })
+
+  if (soloEvidencia) {
+    return NextResponse.json({ ok: true, pendingFlex: true, message: MENSAJE_SOLO_ML })
+  }
 
   // ── Notificar webhook — la deduplicación en webhook.service.ts evita duplicados ──
   try {

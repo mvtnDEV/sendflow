@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSessionUser, canAccessStore } from '@/lib/utils/auth'
 import { uploadEvidenceToStorage, saveOrderEvidence } from '@/lib/services/evidence.service'
 import { prisma } from '@/lib/db/prisma'
+import { cierreSoloPorMercadoLibre } from '@/lib/services/flex-regla.service'
 
 // POST /api/orders/[id]/evidence
 // Acepta multipart/form-data con:
@@ -22,7 +23,7 @@ export async function POST(
   // Verificar acceso al pedido
   const order = await prisma.order.findUnique({
     where:  { id: params.id },
-    select: { storeId: true, status: true },
+    select: { storeId: true, status: true, platform: true },
   })
   if (!order) return NextResponse.json({ ok: false, error: 'Pedido no encontrado' }, { status: 404 })
   if (!canAccessStore(user, order.storeId)) {
@@ -64,7 +65,8 @@ export async function POST(
       photo2Url:     url2,
       note:          note || undefined,
       takenBy:       user.id,
-      markDelivered: markDel,
+      // Flex: la foto se guarda, pero el cierre lo decide Mercado Libre
+      markDelivered: markDel && !cierreSoloPorMercadoLibre(order.platform, 'DELIVERED'),
     })
 
     return NextResponse.json({ ok: true, data: updated })
