@@ -44,18 +44,28 @@ export function evidenciaSinCerrar(
 
   const data: Record<string, unknown> = {}
   let nota: string | null = null
-  const [foto1, foto2] = informe.images
+  const abierto = ABIERTOS.includes(pedido.status)
+  // El webhook de Now no autentica a quien llama: solo se aceptan enlaces https
+  const images = (Array.isArray(informe.images) ? informe.images : []).filter(
+    (f) => typeof f === 'string' && f.startsWith('https://'),
+  )
+  const [foto1, foto2] = images
 
-  if (foto1 && foto1 !== pedido.evidencePhoto1) {
+  // En un pedido ya cerrado solo se completa lo que falta, nunca se reemplaza
+  if (foto1 && foto1 !== pedido.evidencePhoto1 && (abierto || !pedido.evidencePhoto1)) {
     data.evidencePhoto1 = foto1
     if (foto2) data.evidencePhoto2 = foto2
   }
-  if (informe.evidenceNote && informe.evidenceNote !== pedido.evidenceNote) {
+  if (
+    informe.evidenceNote &&
+    informe.evidenceNote !== pedido.evidenceNote &&
+    (abierto || !pedido.evidenceNote)
+  ) {
     data.evidenceNote = informe.evidenceNote
   }
 
   // Abierto: se deja en espera para que check-ml-pending lo cierre según Mercado Libre
-  if (ABIERTOS.includes(pedido.status)) {
+  if (abierto) {
     const previo = pedido.pendingNowEvidence as
       | { attemptedStatus?: string; evidenceNote?: string | null; images?: string[] }
       | null
@@ -63,11 +73,11 @@ export function evidenciaSinCerrar(
       !!previo &&
       previo.attemptedStatus === informe.estado &&
       previo.evidenceNote === informe.evidenceNote &&
-      JSON.stringify(previo.images ?? []) === JSON.stringify(informe.images)
+      JSON.stringify(previo.images ?? []) === JSON.stringify(images)
 
     if (!igual) {
       data.pendingNowEvidence = {
-        images:            informe.images,
+        images,
         evidenceNote:      informe.evidenceNote,
         attemptedStatus:   informe.estado,
         receivedFromNowAt: ahora.toISOString(),
