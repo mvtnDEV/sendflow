@@ -31,12 +31,27 @@ export interface AvisoPendiente {
   previousStatus: string
 }
 
-/** Devuelve los pendientes con los cierres primero y los "en camino" al final. */
-export function pendientesDeAviso(pedidos: PedidoAviso[], avisos: AvisoEnviado[]): AvisoPendiente[] {
+/** Franja en la que Senby respondió OK pero no aplicó los avisos (ej: los recibió en ráfaga). */
+export interface FranjaIgnorada {
+  desde: Date
+  hasta: Date
+}
+
+/**
+ * Devuelve los pendientes con los cierres primero y los "en camino" al final.
+ * Los avisos exitosos dentro de `franjaIgnorada` no cuentan como confirmados.
+ */
+export function pendientesDeAviso(
+  pedidos: PedidoAviso[],
+  avisos: AvisoEnviado[],
+  franjaIgnorada?: FranjaIgnorada,
+): AvisoPendiente[] {
   const creados = new Map(pedidos.map(p => [p.id, p.createdAt.getTime()]))
   const confirmados = new Set<string>()
   for (const a of avisos) {
     if (!a.success) continue
+    const t = a.createdAt.getTime()
+    if (franjaIgnorada && t >= franjaIgnorada.desde.getTime() && t <= franjaIgnorada.hasta.getTime()) continue
     const estado = (a.payload as any)?.data?.status
     const creado = creados.get(a.orderId)
     if (estado === 'IN_TRANSIT' && creado !== undefined && a.createdAt.getTime() - creado < MARGEN_REGISTRO_MS) continue

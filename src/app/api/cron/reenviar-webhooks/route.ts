@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db/prisma'
 import { SENBY_STORE_ID } from '@/lib/config/operadores'
 import { notifyWebhooksBatch } from '@/lib/services/webhook.service'
-import { ESTADOS_AVISABLES, pendientesDeAviso } from '@/lib/services/webhook-reconcile.service'
+import { ESTADOS_AVISABLES, pendientesDeAviso, type FranjaIgnorada } from '@/lib/services/webhook-reconcile.service'
 import { getSessionUser } from '@/lib/utils/auth'
 
 const DIA          = 24 * 60 * 60 * 1000
@@ -25,6 +25,9 @@ const PRESUPUESTO_MS = 150 * 1000
  * el "en camino" que salió demasiado pronto tras crear el pedido.
  *   ?dias=3     antigüedad máxima del último cambio (1 a 60)
  *   ?dryRun=1   solo lista los pendientes, sin enviar
+ *   ?ignorarDesde=2026-12-01T01:55:30Z&ignorarHasta=2026-12-01T01:55:40Z
+ *               vuelve a enviar los avisos que Senby recibió en esa franja (hora UTC)
+ *               y no aplicó. Va con ?dias=N que cubra los pedidos.
  * Desde el navegador (SUPER_ADMIN) solo lista; para enviar hay que agregar ?enviar=1.
  */
 export async function GET(req: NextRequest) {
@@ -42,6 +45,14 @@ export async function GET(req: NextRequest) {
   const dias   = Math.min(Math.max(Number(params.get('dias')) || DIAS_DEFECTO, 1), 60)
   const dryRun = esCron ? params.get('dryRun') === '1' : params.get('enviar') !== '1'
   const ahora  = Date.now()
+
+  const desde = new Date(params.get('ignorarDesde') ?? '')
+  const hasta = new Date(params.get('ignorarHasta') ?? '')
+  const franja: FranjaIgnorada | undefined =
+    !isNaN(desde.getTime()) && !isNaN(hasta.getTime()) && desde <= hasta ? { desde, hasta } : undefined
+  if ((params.get('ignorarDesde') || params.get('ignorarHasta')) && !franja) {
+    return NextResponse.json({ ok: false, error: 'Franja inválida: use ignorarDesde y ignorarHasta en formato ISO (UTC)' }, { status: 400 })
+  }
 
   const orders = await prisma.order.findMany({
     where: {
@@ -64,6 +75,7 @@ export async function GET(req: NextRequest) {
   const pendientes = pendientesDeAviso(
     orders.map(o => ({ ...o, ultimoCambioPor: o.events[0]?.createdBy ?? null })),
     avisos,
+    franja,
   )
   const porEstado: Record<string, number> = {}
   for (const p of pendientes) porEstado[p.status] = (porEstado[p.status] ?? 0) + 1

@@ -88,3 +88,20 @@ test("pendiente y recepcionado no se avisan; en camino parte desde recepcionado"
   );
   assert.deepEqual(r.map((p) => [p.orderId, p.previousStatus]), [["c", "RECEIVED"]]);
 });
+
+test("los avisos de una franja que Senby ignoró se pueden volver a enviar", () => {
+  const franja = { desde: alos(3000), hasta: alos(3010) };
+  const ignorado = aviso("a", "DELIVERED", true, 3005);
+  const bueno = aviso("b", "DELIVERED", true, 4000);
+  const r = pendientesDeAviso(
+    [pedido("a", "DELIVERED"), pedido("b", "DELIVERED")],
+    [ignorado, bueno],
+    franja,
+  );
+  assert.deepEqual(r.map((p) => p.orderId), ["a"]);
+});
+
+test("sin franja todo aviso exitoso sigue contando", () => {
+  const r = pendientesDeAviso([pedido("a", "DELIVERED")], [aviso("a", "DELIVERED", true, 3005)]);
+  assert.equal(r.length, 0);
+});

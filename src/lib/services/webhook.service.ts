@@ -87,6 +87,11 @@ async function buildFullOrderPayload(orderId: string, event: string, previousSta
   return buildPayloadFromOrder(order, event, previousStatus)
 }
 
+// Senby responde 201 pero descarta los avisos si le llegan en ráfaga: el 30-nov recibió
+// 64 entregas en 2 s (unas 30 por segundo) y no aplicó ninguna; las que llegaron más
+// espaciadas (unas 4 por segundo) sí se aplicaron.
+const CONCURRENCIA_LOTE = 2
+
 const MAX_ATTEMPTS    = 3
 const RETRY_DELAYS_MS = [0, 3000, 10000]
 
@@ -281,7 +286,7 @@ async function notificarApiKeysBatch(
   if (tasks.length === 0) return
 
   const { mapWithConcurrency } = await import('@/lib/utils/concurrency')
-  await mapWithConcurrency(tasks, concurrency ?? 10, t =>
+  await mapWithConcurrency(tasks, concurrency ?? CONCURRENCIA_LOTE, t =>
     sendWebhookWithRetry(t.apiKey.id, t.orderId, t.apiKey.webhookUrl!, t.apiKey.webhookSecret ?? null, t.payloadStr, 'order.status_changed')
   )
 }
