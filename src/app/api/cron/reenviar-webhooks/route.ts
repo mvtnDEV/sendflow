@@ -28,6 +28,7 @@ const PRESUPUESTO_MS = 150 * 1000
  *   ?ignorarDesde=2026-12-01T01:55:30Z&ignorarHasta=2026-12-01T01:55:40Z
  *               vuelve a enviar los avisos que Senby recibió en esa franja (hora UTC)
  *               y no aplicó. Va con ?dias=N que cubra los pedidos.
+ *   ?estado=DELIVERED   solo reenvía los pedidos que hoy están en ese estado
  * Desde el navegador (SUPER_ADMIN) solo lista; para enviar hay que agregar ?enviar=1.
  */
 export async function GET(req: NextRequest) {
@@ -72,11 +73,16 @@ export async function GET(req: NextRequest) {
     select: { orderId: true, success: true, createdAt: true, payload: true },
   })
 
+  const estado = params.get('estado')
+  if (estado && !(ESTADOS_AVISABLES as readonly string[]).includes(estado)) {
+    return NextResponse.json({ ok: false, error: `estado debe ser uno de: ${ESTADOS_AVISABLES.join(', ')}` }, { status: 400 })
+  }
+
   const pendientes = pendientesDeAviso(
     orders.map(o => ({ ...o, ultimoCambioPor: o.events[0]?.createdBy ?? null })),
     avisos,
     franja,
-  )
+  ).filter(p => !estado || p.status === estado)
   const porEstado: Record<string, number> = {}
   for (const p of pendientes) porEstado[p.status] = (porEstado[p.status] ?? 0) + 1
 
