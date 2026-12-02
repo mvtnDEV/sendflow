@@ -29,6 +29,7 @@ const PRESUPUESTO_MS = 150 * 1000
  *               vuelve a enviar los avisos que Senby recibió en esa franja (hora UTC)
  *               y no aplicó. Va con ?dias=N que cubra los pedidos.
  *   ?estado=DELIVERED   solo reenvía los pedidos que hoy están en ese estado
+ *   ?pedidos=137223,143644   solo reenvía esos números de pedido (con o sin #)
  * Desde el navegador (SUPER_ADMIN) solo lista; para enviar hay que agregar ?enviar=1.
  */
 export async function GET(req: NextRequest) {
@@ -78,16 +79,23 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: `estado debe ser uno de: ${ESTADOS_AVISABLES.join(', ')}` }, { status: 400 })
   }
 
+  const soloPedidos = new Set(
+    (params.get('pedidos') ?? '').split(',').map(n => n.trim().replace(/^#/, '')).filter(Boolean),
+  )
+  const numerosPorId = new Map(orders.map(o => [o.id, o.orderNumber]))
+
   const pendientes = pendientesDeAviso(
     orders.map(o => ({ ...o, ultimoCambioPor: o.events[0]?.createdBy ?? null })),
     avisos,
     franja,
-  ).filter(p => !estado || p.status === estado)
+  )
+    .filter(p => !estado || p.status === estado)
+    .filter(p => soloPedidos.size === 0 || soloPedidos.has((numerosPorId.get(p.orderId) ?? '').replace(/^#/, '')))
   const porEstado: Record<string, number> = {}
   for (const p of pendientes) porEstado[p.status] = (porEstado[p.status] ?? 0) + 1
 
   if (dryRun) {
-    const numeros = new Map(orders.map(o => [o.id, o.orderNumber]))
+    const numeros = numerosPorId
     return NextResponse.json({
       ok: true, dryRun, dias, revisados: orders.length, pendientes: pendientes.length, porEstado,
       pedidos: pendientes.slice(0, 500).map(p => `${numeros.get(p.orderId)} ${p.status}`),
