@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   categoriaOperador,
+  conciliarConNow,
   esSabadoChile,
   mesChile,
   resumenOperador,
@@ -75,4 +76,27 @@ test("resumen: cantidades, precios, neto, IVA y total", () => {
   assert.equal(r.neto, 3800 + 2100 + 2600 + 2400);
   assert.equal(r.iva, Math.round(r.neto * 0.19));
   assert.equal(r.total, r.neto + r.iva);
+});
+
+test("San José de Maipo y Buin son rurales (Now las cobra a 2600)", () => {
+  assert.equal(categoriaOperador({ comuna: "San José de Maipo", storeId: OTRA, fecha: VIERNES }), "RURAL");
+  assert.equal(categoriaOperador({ comuna: "Buin", storeId: OTRA, fecha: VIERNES }), "RURAL");
+});
+
+test("conciliar: calza por ID externo, por código de Now (packs) y detecta las diferencias", () => {
+  const sf = [
+    { id: "a", orderNumber: "#111", externalId: "hash-senby" },
+    { id: "b", orderNumber: "#222", externalId: "750001" },
+    { id: "c", orderNumber: "#333", externalId: "750001" }, // pack: misma guía de Now que #222
+    { id: "d", orderNumber: "#444", externalId: null },     // Now no lo cobró
+  ];
+  const now = [
+    { codigo: "760000", idExterno: "111", precio: 1900, comuna: "x", fecha: "" },
+    { codigo: "750001", idExterno: "222", precio: 1900, comuna: "x", fecha: "" },
+    { codigo: "749999", idExterno: "", precio: 1900, comuna: "y", fecha: "" }, // cargado a mano, SendFlow no lo tiene
+  ];
+  const r = conciliarConNow(sf, now);
+  assert.deepEqual(r.soloSendflowIds, ["d"]);
+  assert.deepEqual(r.soloNow.map((f) => f.codigo), ["749999"]);
+  assert.equal(r.coinciden, 3);
 });

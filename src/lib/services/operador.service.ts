@@ -62,3 +62,31 @@ export function resumenOperador(pedidos: PedidoOperador[]) {
   const iva = Math.round(neto * IVA_OPERADOR);
   return { categorias, total_pedidos: pedidos.length, neto, iva, total: neto + iva };
 }
+
+// ─── Conciliación con el Excel de Now ────────────────────────────────────────
+
+export type FilaNow = { codigo: string; idExterno: string; precio: number; comuna: string; fecha: string };
+export type PedidoConciliar = { id: string; orderNumber: string; externalId: string | null };
+
+const clave = (s: unknown) => String(s ?? "").replace(/[^0-9a-z]/gi, "").toLowerCase();
+
+/**
+ * Cruza los pedidos de SendFlow con las filas del Excel de Now.
+ * Un pedido calza si su número de pedido es el "ID EXTERNO" de Now, o si su
+ * externalId (ID de Now) es el "CÓDIGO" de Now (así calzan también los packs de ML).
+ */
+export function conciliarConNow(sendflow: PedidoConciliar[], now: FilaNow[]) {
+  const porExterno = new Set(now.map((f) => clave(f.idExterno)).filter(Boolean));
+  const porCodigo = new Set(now.map((f) => clave(f.codigo)).filter(Boolean));
+
+  const enNow = (p: PedidoConciliar) =>
+    porExterno.has(clave(p.orderNumber)) || (!!p.externalId && porCodigo.has(clave(p.externalId)));
+
+  const soloSendflowIds = sendflow.filter((p) => !enNow(p)).map((p) => p.id);
+
+  const numerosSf = new Set(sendflow.map((p) => clave(p.orderNumber)));
+  const codigosSf = new Set(sendflow.map((p) => clave(p.externalId)).filter(Boolean));
+  const soloNow = now.filter((f) => !numerosSf.has(clave(f.idExterno)) && !codigosSf.has(clave(f.codigo)));
+
+  return { soloSendflowIds, soloNow, coinciden: sendflow.length - soloSendflowIds.length };
+}

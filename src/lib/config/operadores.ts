@@ -55,6 +55,8 @@ export const COMUNAS_RURALES_OPERADOR = new Set<string>([
   "lampa",
   "colina",
   "padre hurtado",
+  "san jose de maipo", // Now las cobra como rural (noviembre 2026)
+  "buin",
 ]);
 
 export const IVA_OPERADOR = 0.19;

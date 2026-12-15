@@ -16,7 +16,7 @@ const DIA_MS = 24 * 60 * 60 * 1000;
  * Cuánto le debemos al operador (Envios Now) en un mes.
  * Fecha del pedido = la misma de Facturación: cuando se escaneó en bodega
  * (receivedAt, con fallback a inTransitAt y luego deliveredAt), en hora de Chile.
- * Las incidencias no se pagan.
+ * Las incidencias no se pagan. Solo tiendas activas (igual que Facturación).
  */
 export async function GET(req: NextRequest) {
   const user = await getSessionUser();
@@ -37,12 +37,14 @@ export async function GET(req: NextRequest) {
 
   const orders = await prisma.order.findMany({
     where: {
+      store: { isActive: true }, // igual que Facturación
       status: { in: ["RECEIVED", "IN_TRANSIT", "DELIVERED"] },
       OR: [{ receivedAt: enVentana }, { inTransitAt: enVentana }, { deliveredAt: enVentana }],
     },
     select: {
       id: true,
       orderNumber: true,
+      externalId: true,
       customerName: true,
       addressComuna: true,
       storeId: true,
@@ -68,6 +70,7 @@ export async function GET(req: NextRequest) {
     return {
       id: o.id,
       orderNumber: o.orderNumber,
+      externalId: o.externalId,
       customerName: o.customerName,
       comuna: o.addressComuna,
       tienda: o.store.name,
