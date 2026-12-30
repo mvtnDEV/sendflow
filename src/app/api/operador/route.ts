@@ -12,11 +12,20 @@ import { ETIQUETAS_OPERADOR, TARIFAS_OPERADOR } from "@/lib/config/operadores";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
+// Estas dos "identidades" cierran pedidos de Mercado Libre Flex solo con el
+// tracking de ML (el reparto lo hace el courier de Flex, no un conductor Moovex
+// ni Envios Now). Si un pedido quedó DELIVERED únicamente por esto y nunca pasó
+// por bodega ni se envió a Now, no se le paga a Now por él.
+const BOTS_ML_FLEX = new Set(["ml-cron-check", "ml-sweep"]);
+
 /**
  * Cuánto le debemos al operador (Envios Now) en un mes.
- * Fecha del pedido = la misma de Facturación: cuando se escaneó en bodega
- * (receivedAt, con fallback a inTransitAt y luego deliveredAt), en hora de Chile.
- * Las incidencias no se pagan. Solo tiendas activas (igual que Facturación).
+ * Solo cuentan los pedidos realmente cargados a Now: escaneados por la app de
+ * Moovex conductor o recepcionados/enviados de forma manual (receivedAt o
+ * inTransitAt). Si lo único que hay es un deliveredAt puesto por el cron que
+ * sincroniza el tracking de ML Flex (BOTS_ML_FLEX), el pedido no cuenta: ese
+ * reparto lo hizo el courier de ML, no Now. Las incidencias no se pagan. Solo
+ * tiendas activas (igual que Facturación).
  */
 export async function GET(req: NextRequest) {
   const user = await getSessionUser();
@@ -53,11 +62,24 @@ export async function GET(req: NextRequest) {
       inTransitAt: true,
       deliveredAt: true,
       store: { select: { name: true } },
+      events: { select: { status: true, createdBy: true } },
     },
   });
 
+  function fechaReal(o: (typeof orders)[number]): Date | null {
+    if (o.receivedAt) return o.receivedAt;
+    if (o.inTransitAt) return o.inTransitAt;
+    if (o.deliveredAt) {
+      const cerradoSoloPorMLFlex = o.events.some(
+        (e) => e.status === "DELIVERED" && BOTS_ML_FLEX.has(e.createdBy ?? ""),
+      );
+      return cerradoSoloPorMLFlex ? null : o.deliveredAt;
+    }
+    return null;
+  }
+
   const pedidos = orders
-    .map((o) => ({ o, fecha: o.receivedAt ?? o.inTransitAt ?? o.deliveredAt }))
+    .map((o) => ({ o, fecha: fechaReal(o) }))
     .filter((x): x is { o: (typeof orders)[number]; fecha: Date } => !!x.fecha && mesChile(x.fecha) === mes)
     .sort((a, b) => a.fecha.getTime() - b.fecha.getTime());
 

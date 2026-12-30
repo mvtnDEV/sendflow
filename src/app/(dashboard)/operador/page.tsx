@@ -113,6 +113,84 @@ export default function OperadorPage() {
         </div>
       </div>
 
+      <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: 12, padding: '14px 16px', marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 500 }}>Comparar con el Excel de Now</div>
+            <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>
+              Sube el Excel que te envió el operador y te muestro qué pedidos cuenta SendFlow que Now no cobró, y al revés.
+            </div>
+          </div>
+          <label style={{ padding: '7px 14px', background: '#0B1628', color: 'white', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+            ⬆ {archivoNow ? 'Cambiar Excel' : 'Subir Excel de Now'}
+            <input type="file" accept=".xlsx,.xls" style={{ display: 'none' }}
+              onChange={e => { const f = e.target.files?.[0]; if (f) cargarExcelNow(f); e.target.value = '' }} />
+          </label>
+        </div>
+        {errorNow && <div style={{ background: '#FEF2F2', color: '#B91C1C', padding: 10, borderRadius: 8, fontSize: 13, marginTop: 10 }}>{errorNow}</div>}
+
+        {conc && data && filasNow && (
+          <div style={{ marginTop: 14 }}>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+              {[
+                { t: 'Now cobró', v: `${filasNow.length} pedidos`, s: `neto ${fmt(conc.netoNow)}`, bg: '#F8FAFC', c: '#0B1628' },
+                { t: 'SendFlow cuenta', v: `${data.total_pedidos} pedidos`, s: `neto ${fmt(data.neto)}`, bg: '#F8FAFC', c: '#0B1628' },
+                { t: 'Calzan', v: `${conc.coinciden}`, s: archivoNow, bg: '#F0FDF4', c: '#166534' },
+                { t: 'Solo en SendFlow', v: `${conc.soloSf.length} pedidos`, s: `${fmt(conc.netoSf)} de más`, bg: '#FFFBEB', c: '#92400E' },
+                { t: 'Solo en Now', v: `${conc.soloNow.length} pedidos`, s: `${fmt(conc.netoSoloNow)} que SendFlow no tiene`, bg: '#EFF6FF', c: '#1D4ED8' },
+              ].map(k => (
+                <div key={k.t} style={{ background: k.bg, borderRadius: 10, padding: '10px 14px', minWidth: 170 }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: k.c }}>{k.t}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: k.c }}>{k.v}</div>
+                  <div style={{ fontSize: 11, color: k.c, opacity: .75 }}>{k.s}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#92400E', marginBottom: 6 }}>SendFlow los cuenta, Now no los cobró</div>
+            <div style={{ overflowX: 'auto', maxHeight: 340, border: '1px solid #E2E8F0', borderRadius: 8, marginBottom: 14 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
+                <thead><tr style={{ background: '#F8FAFC' }}>{['Pedido', 'Tienda', 'Comuna', 'Escaneado', 'Estado', 'Neto'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                <tbody>
+                  {conc.soloSf.length === 0 ? (
+                    <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: '#9CA3AF' }}>Ninguno</td></tr>
+                  ) : conc.soloSf.map(d => (
+                    <tr key={d.id}>
+                      <td style={{ ...td, fontFamily: 'monospace', color: '#1D4ED8' }}>{d.orderNumber}</td>
+                      <td style={{ ...td, fontSize: 12, color: '#6B7280' }}>{d.tienda}</td>
+                      <td style={{ ...td, color: '#6B7280' }}>{d.comuna}</td>
+                      <td style={{ ...td, fontSize: 12, color: '#6B7280' }}>{new Date(d.fecha).toLocaleDateString('es-CL', { timeZone: 'America/Santiago', weekday: 'short', day: '2-digit', month: 'short' })}</td>
+                      <td style={{ ...td, fontSize: 12, color: '#6B7280' }}>{ESTADOS[d.status] ?? d.status}</td>
+                      <td style={{ ...td, fontWeight: 600 }}>{fmt(d.tarifa)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#1D4ED8', marginBottom: 6 }}>Now los cobró, SendFlow no los tiene</div>
+            <div style={{ overflowX: 'auto', maxHeight: 280, border: '1px solid #E2E8F0', borderRadius: 8 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 520 }}>
+                <thead><tr style={{ background: '#F8FAFC' }}>{['Código Now', 'ID externo', 'Fecha', 'Comuna', 'Neto'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                <tbody>
+                  {conc.soloNow.length === 0 ? (
+                    <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#9CA3AF' }}>Ninguno</td></tr>
+                  ) : conc.soloNow.map((f, i) => (
+                    <tr key={f.codigo + i}>
+                      <td style={{ ...td, fontFamily: 'monospace' }}>{f.codigo}</td>
+                      <td style={{ ...td, color: '#6B7280' }}>{f.idExterno || '—'}</td>
+                      <td style={{ ...td, color: '#6B7280' }}>{f.fecha}</td>
+                      <td style={{ ...td, color: '#6B7280' }}>{f.comuna}</td>
+                      <td style={{ ...td, fontWeight: 600 }}>{fmt(f.precio)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
       <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 12, color: '#6B7280', display: 'flex', gap: 20, flexWrap: 'wrap' }}>
         <span><strong style={{ color: COLORES.RURAL.text }}>Rural:</strong> Paine, Pirque, Til Til, Melipilla, Peñaflor, Isla de Maipo, Lampa, Colina, Padre Hurtado, San José de Maipo, Buin (también en sábado)</span>
         <span><strong style={{ color: COLORES.SABADO.text }}>Sábados:</strong> urbanos escaneados en sábado</span>
@@ -179,84 +257,6 @@ export default function OperadorPage() {
                 </tbody>
               </table>
             </div>
-          </div>
-
-          <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: 12, padding: '14px 16px', marginTop: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 500 }}>Comparar con el Excel de Now</div>
-                <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>
-                  Sube el Excel que te envió el operador y te muestro qué pedidos cuenta SendFlow que Now no cobró, y al revés.
-                </div>
-              </div>
-              <label style={{ padding: '7px 14px', background: '#0B1628', color: 'white', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
-                ⬆ {archivoNow ? 'Cambiar Excel' : 'Subir Excel de Now'}
-                <input type="file" accept=".xlsx,.xls" style={{ display: 'none' }}
-                  onChange={e => { const f = e.target.files?.[0]; if (f) cargarExcelNow(f); e.target.value = '' }} />
-              </label>
-            </div>
-            {errorNow && <div style={{ background: '#FEF2F2', color: '#B91C1C', padding: 10, borderRadius: 8, fontSize: 13, marginTop: 10 }}>{errorNow}</div>}
-
-            {conc && filasNow && (
-              <div style={{ marginTop: 14 }}>
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
-                  {[
-                    { t: 'Now cobró', v: `${filasNow.length} pedidos`, s: `neto ${fmt(conc.netoNow)}`, bg: '#F8FAFC', c: '#0B1628' },
-                    { t: 'SendFlow cuenta', v: `${data.total_pedidos} pedidos`, s: `neto ${fmt(data.neto)}`, bg: '#F8FAFC', c: '#0B1628' },
-                    { t: 'Calzan', v: `${conc.coinciden}`, s: archivoNow, bg: '#F0FDF4', c: '#166534' },
-                    { t: 'Solo en SendFlow', v: `${conc.soloSf.length} pedidos`, s: `${fmt(conc.netoSf)} de más`, bg: '#FFFBEB', c: '#92400E' },
-                    { t: 'Solo en Now', v: `${conc.soloNow.length} pedidos`, s: `${fmt(conc.netoSoloNow)} que SendFlow no tiene`, bg: '#EFF6FF', c: '#1D4ED8' },
-                  ].map(k => (
-                    <div key={k.t} style={{ background: k.bg, borderRadius: 10, padding: '10px 14px', minWidth: 170 }}>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: k.c }}>{k.t}</div>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: k.c }}>{k.v}</div>
-                      <div style={{ fontSize: 11, color: k.c, opacity: .75 }}>{k.s}</div>
-                    </div>
-                  ))}
-                </div>
-
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#92400E', marginBottom: 6 }}>SendFlow los cuenta, Now no los cobró</div>
-                <div style={{ overflowX: 'auto', maxHeight: 340, border: '1px solid #E2E8F0', borderRadius: 8, marginBottom: 14 }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
-                    <thead><tr style={{ background: '#F8FAFC' }}>{['Pedido', 'Tienda', 'Comuna', 'Escaneado', 'Estado', 'Neto'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
-                    <tbody>
-                      {conc.soloSf.length === 0 ? (
-                        <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: '#9CA3AF' }}>Ninguno</td></tr>
-                      ) : conc.soloSf.map(d => (
-                        <tr key={d.id}>
-                          <td style={{ ...td, fontFamily: 'monospace', color: '#1D4ED8' }}>{d.orderNumber}</td>
-                          <td style={{ ...td, fontSize: 12, color: '#6B7280' }}>{d.tienda}</td>
-                          <td style={{ ...td, color: '#6B7280' }}>{d.comuna}</td>
-                          <td style={{ ...td, fontSize: 12, color: '#6B7280' }}>{new Date(d.fecha).toLocaleDateString('es-CL', { timeZone: 'America/Santiago', weekday: 'short', day: '2-digit', month: 'short' })}</td>
-                          <td style={{ ...td, fontSize: 12, color: '#6B7280' }}>{ESTADOS[d.status] ?? d.status}</td>
-                          <td style={{ ...td, fontWeight: 600 }}>{fmt(d.tarifa)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#1D4ED8', marginBottom: 6 }}>Now los cobró, SendFlow no los tiene</div>
-                <div style={{ overflowX: 'auto', maxHeight: 280, border: '1px solid #E2E8F0', borderRadius: 8 }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 520 }}>
-                    <thead><tr style={{ background: '#F8FAFC' }}>{['Código Now', 'ID externo', 'Fecha', 'Comuna', 'Neto'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
-                    <tbody>
-                      {conc.soloNow.length === 0 ? (
-                        <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#9CA3AF' }}>Ninguno</td></tr>
-                      ) : conc.soloNow.map((f, i) => (
-                        <tr key={f.codigo + i}>
-                          <td style={{ ...td, fontFamily: 'monospace' }}>{f.codigo}</td>
-                          <td style={{ ...td, color: '#6B7280' }}>{f.idExterno || '—'}</td>
-                          <td style={{ ...td, color: '#6B7280' }}>{f.fecha}</td>
-                          <td style={{ ...td, color: '#6B7280' }}>{f.comuna}</td>
-                          <td style={{ ...td, fontWeight: 600 }}>{fmt(f.precio)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
           </div>
         </>
       )}
