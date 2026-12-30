@@ -18,7 +18,7 @@ export type FlexOutcome = "delivered" | "cancelled" | "rescheduled" | "not_deliv
 /** Estados en que el pedido sigue abierto y todavía se puede cerrar. */
 export const OPEN_STATUSES: OrderStatus[] = ["PENDING", "RECEIVED", "DISPATCHED", "PICKED_UP", "IN_TRANSIT"];
 
-const FLEX_CLOSE_SOURCES = ["ml-webhook", "ml-cron-check", "ml-sweep"];
+export const FLEX_CLOSE_SOURCES = ["ml-webhook", "ml-cron-check", "ml-sweep"];
 
 /**
  * Pedidos que siguen revisándose contra ML: los abiertos y los que cerró Flex como

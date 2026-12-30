@@ -9,23 +9,19 @@ import {
   resumenOperador,
 } from "@/lib/services/operador.service";
 import { ETIQUETAS_OPERADOR, TARIFAS_OPERADOR } from "@/lib/config/operadores";
+import { FLEX_CLOSE_SOURCES } from "@/lib/services/flex-close.service";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
-
-// Estas dos "identidades" cierran pedidos de Mercado Libre Flex solo con el
-// tracking de ML (el reparto lo hace el courier de Flex, no un conductor Moovex
-// ni Envios Now). Si un pedido quedó DELIVERED únicamente por esto y nunca pasó
-// por bodega ni se envió a Now, no se le paga a Now por él.
-const BOTS_ML_FLEX = new Set(["ml-cron-check", "ml-sweep"]);
 
 /**
  * Cuánto le debemos al operador (Envios Now) en un mes.
  * Solo cuentan los pedidos realmente cargados a Now: escaneados por la app de
  * Moovex conductor o recepcionados/enviados de forma manual (receivedAt o
- * inTransitAt). Si lo único que hay es un deliveredAt puesto por el cron que
- * sincroniza el tracking de ML Flex (BOTS_ML_FLEX), el pedido no cuenta: ese
- * reparto lo hizo el courier de ML, no Now. Las incidencias no se pagan. Solo
- * tiendas activas (igual que Facturación).
+ * inTransitAt). Si lo único que hay es un deliveredAt puesto por alguno de los
+ * caminos que cierran pedidos de ML Flex solo con el tracking de ML
+ * (FLEX_CLOSE_SOURCES: webhook, check-ml-shipped, check-ml-pending, flex-sweep),
+ * el pedido no cuenta: ese reparto lo hizo el courier de ML, no Now. Las
+ * incidencias no se pagan. Solo tiendas activas (igual que Facturación).
  */
 export async function GET(req: NextRequest) {
   const user = await getSessionUser();
@@ -71,7 +67,7 @@ export async function GET(req: NextRequest) {
     if (o.inTransitAt) return o.inTransitAt;
     if (o.deliveredAt) {
       const cerradoSoloPorMLFlex = o.events.some(
-        (e) => e.status === "DELIVERED" && BOTS_ML_FLEX.has(e.createdBy ?? ""),
+        (e) => e.status === "DELIVERED" && FLEX_CLOSE_SOURCES.includes(e.createdBy ?? ""),
       );
       return cerradoSoloPorMLFlex ? null : o.deliveredAt;
     }
