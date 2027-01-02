@@ -33,7 +33,13 @@ export async function POST(req: NextRequest) {
     const result = await batchTransitionOrders({
       orderIds,
       toStatus: "RECEIVED",
-      fromStatuses: ["PENDING", "INCIDENT", "DELIVERED"],
+      // Solo SUPER_ADMIN puede reabrir pedidos con incidencia o ya entregados
+      // (ej. cerrados solo por el webhook de ML sin pasar por bodega).
+      // Una tienda no debe poder reabrir sus propios pedidos ya resueltos.
+      fromStatuses:
+        user.role === "SUPER_ADMIN"
+          ? ["PENDING", "INCIDENT", "DELIVERED"]
+          : ["PENDING"],
       eventNote: "Recepcionado en bodega (batch web)",
       createdBy: user.id,
       restrictToStoreId:

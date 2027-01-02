@@ -49,7 +49,7 @@ export async function batchTransitionOrders(input: BatchTransitionInput): Promis
         id: true, orderNumber: true, storeId: true, status: true,
         customerName: true, customerPhone: true,
         addressStreet: true, addressComuna: true,
-        inTransitAt: true, createdAt: true,
+        receivedAt: true, inTransitAt: true, createdAt: true,
       },
     })
 
@@ -72,13 +72,26 @@ export async function batchTransitionOrders(input: BatchTransitionInput): Promis
     if (eligible.length === 0) return eligible
 
     const eligibleIds = eligible.map(o => o.id)
-    await tx.order.updateMany({
-      where: { id: { in: eligibleIds } },
-      data: {
-        status: toStatus,
-        ...(timestampField ? { [timestampField]: now } : {}),
-      },
-    })
+    const eligibleSet = new Set(eligibleIds)
+    // Nunca pisar una fecha ya puesta (ej. receivedAt de un pedido que ya
+    // pasó por bodega de verdad) solo porque vuelve a entrar a este lote.
+    const sinFecha = timestampField
+      ? orders.filter(o => eligibleSet.has(o.id) && o[timestampField] == null).map(o => o.id)
+      : []
+    const sinFechaSet = new Set(sinFecha)
+    const conFecha = eligibleIds.filter(id => !sinFechaSet.has(id))
+    if (sinFecha.length > 0) {
+      await tx.order.updateMany({
+        where: { id: { in: sinFecha } },
+        data: { status: toStatus, ...(timestampField ? { [timestampField]: now } : {}) },
+      })
+    }
+    if (conFecha.length > 0) {
+      await tx.order.updateMany({
+        where: { id: { in: conFecha } },
+        data: { status: toStatus },
+      })
+    }
     await tx.orderEvent.createMany({
       data: eligibleIds.map(orderId => ({
         orderId,
