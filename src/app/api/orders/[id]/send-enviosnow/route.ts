@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/utils/auth";
 import { prisma } from "@/lib/db/prisma";
 import { enviarPedidosANow } from "@/lib/services/now-dispatch.service";
+import { batchTransitionOrders } from "@/lib/services/order-batch.service";
 
 // POST /api/orders/[id]/send-enviosnow — botón "Enviar a Now" del panel
 export async function POST(
@@ -34,6 +35,19 @@ export async function POST(
     if (r.errores.length > 0) {
       return NextResponse.json({ ok: false, error: r.errores[0].error });
     }
+
+    // Marca que se recepcionó/envió a Now a mano, aunque ML ya lo haya cerrado
+    // (webhook de Flex) antes de que bodega lo tocara — si no, operador lo
+    // excluye del mes creyendo que lo entregó el courier de ML y no Now.
+    await batchTransitionOrders({
+      orderIds: [order.id],
+      toStatus: "RECEIVED",
+      fromStatuses: ["PENDING", "INCIDENT", "DELIVERED"],
+      eventNote: "Enviado a Now manualmente",
+      createdBy: user.id,
+      timestampField: "receivedAt",
+    });
+
     const actualizado = await prisma.order.findUnique({
       where: { id: order.id },
       select: { externalId: true },

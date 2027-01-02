@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     const result = await batchTransitionOrders({
       orderIds,
       toStatus: "RECEIVED",
-      fromStatuses: ["PENDING"],
+      fromStatuses: ["PENDING", "INCIDENT", "DELIVERED"],
       eventNote: "Recepcionado en bodega (batch web)",
       createdBy: user.id,
       restrictToStoreId:

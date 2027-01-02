@@ -65,7 +65,7 @@ export function resumenOperador(pedidos: PedidoOperador[]) {
 
 // ─── Conciliación con el Excel de Now ────────────────────────────────────────
 
-export type FilaNow = { codigo: string; idExterno: string; precio: number; comuna: string; fecha: string };
+export type FilaNow = { codigo: string; idExterno: string; comuna: string; fecha: string };
 export type PedidoConciliar = { id: string; orderNumber: string; externalId: string | null };
 
 const clave = (s: unknown) => String(s ?? "").replace(/[^0-9a-z]/gi, "").toLowerCase();

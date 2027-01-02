@@ -63,7 +63,6 @@ export default function OperadorPage() {
       const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[nombre], { raw: false })
       setFilasNow(rows.map(r => ({
         codigo: String(r['CÓDIGO'] ?? ''), idExterno: String(r['ID EXTERNO'] ?? ''),
-        precio: Number(String(r['OBSERVACIONES'] ?? '').replace(/\D/g, '')) || 0,
         comuna: String(r['COMUNA'] ?? ''), fecha: String(r['FECHA'] ?? ''),
       })))
       setArchivoNow(file.name)
@@ -77,8 +76,6 @@ export default function OperadorPage() {
     return {
       soloSf, soloNow: r.soloNow, coinciden: r.coinciden,
       netoSf: soloSf.reduce((a, d) => a + d.tarifa, 0),
-      netoNow: filasNow.reduce((a, f) => a + f.precio, 0),
-      netoSoloNow: r.soloNow.reduce((a, f) => a + f.precio, 0),
     }
   })() : null
 
@@ -133,11 +130,11 @@ export default function OperadorPage() {
           <div style={{ marginTop: 14 }}>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
               {[
-                { t: 'Now cobró', v: `${filasNow.length} pedidos`, s: `neto ${fmt(conc.netoNow)}`, bg: '#F8FAFC', c: '#0B1628' },
+                { t: 'Now cobró', v: `${filasNow.length} pedidos`, s: 'este Excel no informa tarifa por pedido', bg: '#F8FAFC', c: '#0B1628' },
                 { t: 'SendFlow cuenta', v: `${data.total_pedidos} pedidos`, s: `neto ${fmt(data.neto)}`, bg: '#F8FAFC', c: '#0B1628' },
                 { t: 'Calzan', v: `${conc.coinciden}`, s: archivoNow, bg: '#F0FDF4', c: '#166534' },
                 { t: 'Solo en SendFlow', v: `${conc.soloSf.length} pedidos`, s: `${fmt(conc.netoSf)} de más`, bg: '#FFFBEB', c: '#92400E' },
-                { t: 'Solo en Now', v: `${conc.soloNow.length} pedidos`, s: `${fmt(conc.netoSoloNow)} que SendFlow no tiene`, bg: '#EFF6FF', c: '#1D4ED8' },
+                { t: 'Solo en Now', v: `${conc.soloNow.length} pedidos`, s: 'que SendFlow no tiene', bg: '#EFF6FF', c: '#1D4ED8' },
               ].map(k => (
                 <div key={k.t} style={{ background: k.bg, borderRadius: 10, padding: '10px 14px', minWidth: 170 }}>
                   <div style={{ fontSize: 11, fontWeight: 600, color: k.c }}>{k.t}</div>
@@ -171,17 +168,16 @@ export default function OperadorPage() {
             <div style={{ fontSize: 12, fontWeight: 600, color: '#1D4ED8', marginBottom: 6 }}>Now los cobró, SendFlow no los tiene</div>
             <div style={{ overflowX: 'auto', maxHeight: 280, border: '1px solid #E2E8F0', borderRadius: 8 }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 520 }}>
-                <thead><tr style={{ background: '#F8FAFC' }}>{['Código Now', 'ID externo', 'Fecha', 'Comuna', 'Neto'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                <thead><tr style={{ background: '#F8FAFC' }}>{['Código Now', 'ID externo', 'Fecha', 'Comuna'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
                 <tbody>
                   {conc.soloNow.length === 0 ? (
-                    <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#9CA3AF' }}>Ninguno</td></tr>
+                    <tr><td colSpan={4} style={{ ...td, textAlign: 'center', color: '#9CA3AF' }}>Ninguno</td></tr>
                   ) : conc.soloNow.map((f, i) => (
                     <tr key={f.codigo + i}>
                       <td style={{ ...td, fontFamily: 'monospace' }}>{f.codigo}</td>
                       <td style={{ ...td, color: '#6B7280' }}>{f.idExterno || '—'}</td>
                       <td style={{ ...td, color: '#6B7280' }}>{f.fecha}</td>
                       <td style={{ ...td, color: '#6B7280' }}>{f.comuna}</td>
-                      <td style={{ ...td, fontWeight: 600 }}>{fmt(f.precio)}</td>
                     </tr>
                   ))}
                 </tbody>
